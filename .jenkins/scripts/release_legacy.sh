@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-#  Copyright (C) 2006-2025 Talend Inc. - www.talend.com
+#  Copyright (C) 2006-2026 Talend Inc. - www.talend.com
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -21,6 +21,11 @@ set -xe
 # $1: Branch
 # $2: current version
 # $3: extra build args for all mvn cmd
+#
+# NOTE: VersionController.getSnapshotVersion (tqa-e2e-tests-tool shared library), used by
+#       ci/Jenkinsfile-release, is the source of truth for the release version scheme.
+#       The bump below is kept in sync with it: on the calendar scheme 1.<YYMM>.<patch>,
+#       December rolls over to January of the next year (1.2612.0 -> 1.2701.0).
 main() {
   local branch="${1?Missing branch}"
   local currentVersion="${2?Missing project version}"
@@ -53,16 +58,16 @@ main() {
     --define tag="${tag}" \
     --define releaseVersion="${release}" \
     --define developmentVersion="${dev_version}" \
-    --define arguments="-DskipTests -DskipITs" \
-    --activate-profiles ossrh,release,gpg2 \
+    --define arguments="-DskipTests -DskipITs -Dinvoker.skip=true" \
+    --activate-profiles gpg-keyring,release,gpg2 \
     ${extraBuildParams} \
     --settings .jenkins/settings.xml
   echo ">> Maven perform release $release"
   mvn release:perform \
     --batch-mode \
     --errors \
-    --define arguments="-DskipTests -DskipITs" \
-    --activate-profiles ossrh,release,gpg2 \
+    --define arguments="-DskipTests -DskipITs -Dinvoker.skip=true" \
+    --activate-profiles gpg-keyring,release,gpg2 \
     ${extraBuildParams} \
     --settings .jenkins/settings.xml
   ###
