@@ -16,7 +16,8 @@
 #
 
 # Offline simulation of the release push done by release-4-docker-image-creation.sh,
-# using a bare repository as "origin". Not wired into CI: run it manually.
+# using a bare repository as "origin". Run by the GitHub Actions workflow release-scripts-test.yml,
+# and manually with:
 #
 #   .jenkins/scripts/release/release-git-push-test.sh
 
@@ -55,6 +56,17 @@ setup() { # <case name>
     git tag 1.0.0
     git commit -q --allow-empty -m "[maven-release-plugin] prepare for next development iteration"
   )
+}
+# Runs release-4 with a git wrapper that executes ${BEFORE_PUSH} (a shell snippet) right before every
+# "git push", to simulate the remote changing between the fail-closed check and the push.
+run_release_racing() { # <shell snippet run before the push>
+  local real_git
+  real_git="$(command -v git)"
+  mkdir -p "${CASE}/bin"
+  printf '#!/usr/bin/env bash\nif [[ "${1:-}" == "push" && -n "${BEFORE_PUSH:-}" ]]; then (eval "${BEFORE_PUSH}") >/dev/null 2>&1; fi\nexec "%s" "$@"\n' \
+    "${real_git}" >"${CASE}/bin/git"
+  chmod +x "${CASE}/bin/git"
+  (cd "${WORK}" && PATH="${CASE}/bin:${PATH}" BEFORE_PUSH="$1" DRY_RUN=false bash "${RELEASE_4}" 1.0.0 1.0.0 master >"${CASE}/out.log" 2>&1)
 }
 run_release() { (cd "${WORK}" && "$@" bash "${RELEASE_4}" 1.0.0 1.0.0 master >"${CASE}/out.log" 2>&1); }
 
@@ -108,6 +120,38 @@ check "release fails" "$([[ $? -ne 0 ]] && echo 0 || echo 1)"
 grep -q "cannot fetch" "${CASE}/out.log"
 check "explicit abort message" $?
 check "remote tag not created" "$(remote_has_tag "${ORIGIN}" 1.0.0 && echo 1 || echo 0)"
+
+echo "case 6: remote branch advances between the check and the push, the lease rejects both refs"
+setup race_advance
+git clone -q "${ORIGIN}" "${CASE}/other" 2>/dev/null
+git -C "${CASE}/other" commit -q --allow-empty -m "concurrent commit"
+before="$(git -C "${ORIGIN}" rev-parse master)"
+run_release_racing "git -C '${CASE}/other' push origin master"
+check "release fails" "$([[ $? -ne 0 ]] && echo 0 || echo 1)"
+check "remote tag not created" "$(remote_has_tag "${ORIGIN}" 1.0.0 && echo 1 || echo 0)"
+[[ "$(git -C "${ORIGIN}" rev-parse master)" == "$(git -C "${CASE}/other" rev-parse master)" && "$(git -C "${ORIGIN}" rev-parse master)" != "${before}" ]]
+check "remote master is the concurrent commit, not the release" $?
+
+echo "case 7: remote branch is rewound to an older commit between the check and the push, the lease rejects both refs"
+setup race_rewind
+base="$(git -C "${ORIGIN}" rev-parse master)"
+git clone -q "${ORIGIN}" "${CASE}/other" 2>/dev/null
+git -C "${CASE}/other" commit -q --allow-empty -m "extra commit"
+git -C "${CASE}/other" push -q origin master
+git -C "${WORK}" pull -q --no-rebase origin master 2>/dev/null
+run_release_racing "git -C '${ORIGIN}' update-ref refs/heads/master ${base}"
+check "release fails" "$([[ $? -ne 0 ]] && echo 0 || echo 1)"
+check "remote tag not created" "$(remote_has_tag "${ORIGIN}" 1.0.0 && echo 1 || echo 0)"
+[[ "$(git -C "${ORIGIN}" rev-parse master)" == "${base}" ]]
+check "remote master left as it was after the rewind" $?
+
+echo "case 8: remote branch is deleted between the check and the push, the lease rejects both refs"
+setup race_delete
+git -C "${ORIGIN}" symbolic-ref HEAD refs/heads/other-default
+run_release_racing "git -C '${ORIGIN}' update-ref -d refs/heads/master"
+check "release fails" "$([[ $? -ne 0 ]] && echo 0 || echo 1)"
+check "remote tag not created" "$(remote_has_tag "${ORIGIN}" 1.0.0 && echo 1 || echo 0)"
+check "remote master not recreated" "$(git -C "${ORIGIN}" rev-parse -q --verify refs/heads/master >/dev/null && echo 1 || echo 0)"
 
 echo
 if [[ "${failures}" -eq 0 ]]; then echo "ALL PASSED"; else echo "${failures} FAILED"; exit 1; fi

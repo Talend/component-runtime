@@ -60,7 +60,9 @@ main() {
   # Fail-closed (read-only, so also run under DRY_RUN): abort before any push if the remote branch
   # cannot be fetched or moved during the release.
   assert_remote_branch_not_ahead "${branchName}" || exit 1
-  git push "${pushParams[@]}" -u origin "${pushRefs[@]}"
+  # The lease makes the push fail if the remote branch is not exactly the commit that was just checked
+  # (deleted, rewound or advanced in the meantime); with --atomic the tag is then rejected too.
+  git push "${pushParams[@]}" --force-with-lease="refs/heads/${branchName}:${REMOTE_BRANCH_TIP}" -u origin "${pushRefs[@]}"
 
   if [[ "${DRY_RUN:-false}" == "true" ]]; then
     printf ">> DRY RUN: skipping checkout of tag %s (nothing was tagged under DRY_RUN)\n" "${tagName}"
