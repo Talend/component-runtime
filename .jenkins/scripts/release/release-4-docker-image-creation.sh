@@ -53,7 +53,7 @@ main() {
     pushRefs+=("${tagName}")
   fi
 
-  printf ">> Docker image creation from branch %s with tag: %s on version %s\n" "$releaseVersion" "$tagName" "$branchName"
+  printf ">> Docker image creation from branch %s with tag: %s on version %s\n" "$branchName" "$tagName" "$releaseVersion"
   printf "Reset repo\n"
   git reset --hard
 
