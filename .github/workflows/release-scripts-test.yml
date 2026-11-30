@@ -1,0 +1,27 @@
+name: Release scripts test
+
+# Offline simulation (bare repository as origin) of the git push done by the release job.
+# The release scripts are bash files run by Jenkins, outside of the Maven build, so they are tested here.
+
+on:
+  push:
+    paths:
+      - '.jenkins/scripts/release/**'
+      - '.github/workflows/release-scripts-test.yml'
+  pull_request:
+    paths:
+      - '.jenkins/scripts/release/**'
+      - '.github/workflows/release-scripts-test.yml'
+
+jobs:
+  release-git-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the syntax of the release scripts
+        run: |
+          for f in .jenkins/scripts/release/*.sh; do
+            bash -n "$f"
+          done
+      - name: Run the release push simulation
+        run: bash .jenkins/scripts/release/release-git-push-test.sh
