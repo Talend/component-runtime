@@ -47,6 +47,7 @@ final String branchName = env.BRANCH_NAME
 final Boolean isMasterBranch = branchName == 'master'
 final Boolean isMaintenanceBranch = branchName.startsWith('maintenance/')
 final Boolean isMaintenanceRelease = false
+Boolean isSrRelease = false // Service Release: released as <x.y.z>-SRnn
 final String extraBuildParams = ""
 
 // Job variables declaration
@@ -59,7 +60,8 @@ String maintenanceBranch   // created maintenance branch name
 
 pipeline {
   libraries {
-    lib("connectors-lib@1.2.0") // https://github.com/Talend/tdi-jenkins-shared-libraries
+    // QTDI-3900: pinned on the branch while the SR helpers are tested; switch to the library tag once released.
+    lib("connectors-lib@lxia-talend/QTDI-3900_sr_release_type_parameter") // https://github.com/Talend/tdi-jenkins-shared-libraries
     lib("tqa-e2e-tests-tool@v2.4.2-ttp2")  // https://github.com/Talend/tqa-e2e-testing-tool
   }
 
@@ -105,6 +107,21 @@ pipeline {
               REQUIRES running on a `maintenance/...` branch (fails with "On maintenance branch, you
               can only execute a MAINTENANCE release action" style error if run elsewhere, e.g. on master).
               ex: 1.2610.1-SNAPSHOT is released as 1.2610.1 and the maintenance branch is bumped as 1.2610.2-SNAPSHOT''')
+
+    choice(
+        name: 'RELEASE_TYPE',
+        choices: ['CLASSIC', 'SR'],
+        description: '''Kind of MAINTENANCE release (LTS versioning rules). Only used with ACTION=MAINTENANCE.
+          CLASSIC: classic maintenance release (default, unchanged behavior).
+            ex: 1.2610.2-SNAPSHOT is released as 1.2610.2 (tag component-runtime-1.2610.2)
+          SR: Service Release. SR_NUMBER is REQUIRED, and ACTION must be MAINTENANCE (the job fails fast otherwise).
+            ex: 1.2610.2-SNAPSHOT with SR_NUMBER=1 is released as 1.2610.2-SR01 (tag component-runtime-1.2610.2-SR01)
+            and the maintenance branch is bumped as 1.2610.3-SNAPSHOT''')
+
+    string(
+        name: 'SR_NUMBER',
+        defaultValue: '',
+        description: 'Number of the Service Release, 1 or 2 digits (1 or 01 for SR01). REQUIRED when RELEASE_TYPE=SR, ignored for CLASSIC.')
 
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -237,11 +254,13 @@ pipeline {
         // Updating build displayName and description
         ///////////////////////////////////////////
         script {
-          JenkinsStatusController.jobNameCreation(params.DRY_RUN ? "$params.ACTION-DRY_RUN" : "$params.ACTION")
+          isSrRelease = params.RELEASE_TYPE == 'SR'
+          String releaseKind = isSrRelease ? "$params.ACTION-SR" : "$params.ACTION"
+          JenkinsStatusController.jobNameCreation(params.DRY_RUN ? "$releaseKind-DRY_RUN" : "$releaseKind")
 
           // updating build description
           String description = """
-            Execute a $params.ACTION release.  
+            Execute a $releaseKind release.  
             Debug: $params.JENKINS_DEBUG  
             Extra build args: $extraBuildParams
             """.stripIndent()
@@ -297,6 +316,12 @@ pipeline {
         // ACTION check
         ///////////////////////////////////////////
         script {
+          isSrRelease = params.RELEASE_TYPE == 'SR'
+          // A Service Release is a maintenance release, whatever the branch it is started from.
+          if (isSrRelease && params.ACTION != 'MAINTENANCE') {
+            error("RELEASE_TYPE=SR is only allowed with ACTION=MAINTENANCE (got ACTION=${params.ACTION})")
+          }
+
           // Check on maintenance branch
           if (isMaintenanceBranch) {
             if (params.ACTION == 'MAINTENANCE') {
@@ -335,13 +360,16 @@ pipeline {
           echo 'Manage the release version '
           (releaseVersion, nextVersion,
           maintenanceVersion, maintenanceBranch) = get_release_info(pomVersion,
-                                                                    isMaintenanceRelease)
+                                                                    isMaintenanceRelease,
+                                                                    isSrRelease,
+                                                                    params.SR_NUMBER as String)
           tagName = "component-runtime-${releaseVersion}"
 
           // Written under target/ so it stays out of the SCM working tree inspected by release:prepare
           writeFile file: 'target/release-version-info.txt',
                     text: """\
                           pomVersion=$pomVersion
+                          releaseType=${isSrRelease ? 'SR' : 'CLASSIC'}
                           releaseVersion=$releaseVersion
                           nextVersion=$nextVersion
                           maintenanceVersion=$maintenanceVersion
@@ -364,6 +392,7 @@ pipeline {
 
           String description = """
             ----------------------------------------------------------------  
+            Release type: ${isSrRelease ? 'SR (Service Release)' : 'CLASSIC'}  
             Actual Version $pomVersion will be release as $releaseVersion.  
             After the release the repository will be bumped as $nextVersion.  
             ----------------------------------------------------------------  
@@ -376,7 +405,7 @@ pipeline {
           ///////////////////////////////////////////
 
           String checkMsg = """
-              You will do a $params.ACTION release${params.DRY_RUN ? ' as a **DRY RUN** (nothing published)' : ''}  
+              You will do a $params.ACTION ${isSrRelease ? 'SR ' : ''}release${params.DRY_RUN ? ' as a **DRY RUN** (nothing published)' : ''}  
               Actual Version $pomVersion will be release as $releaseVersion.  
               After the release the repository will be bumped as $nextVersion.  
               **Are you OK to continue?**""".stripIndent()
@@ -575,7 +604,9 @@ private String assemblyExtraBuildParams(Boolean fakeRelease, Boolean noStaging, 
  *                               - Index 3: Maintenance branch name.
  */
 private ArrayList<String> get_release_info(String currentVersion,
-                                           Boolean maintenance) {
+                                           Boolean maintenance,
+                                           Boolean sr = false,
+                                           String srNumber = '') {
 
   println("Evaluate release name from current version: $currentVersion")
   if (maintenance) {
@@ -586,6 +617,11 @@ private ArrayList<String> get_release_info(String currentVersion,
   }
 
   String releaseVersion = currentVersion.replace('-SNAPSHOT', '')
+  if (sr) {
+    // 1.2610.2-SNAPSHOT is released as 1.2610.2-SR01. Fails on a missing or invalid SR number.
+    releaseVersion = VersionController.getSrReleaseVersion(currentVersion, srNumber)
+    println("This is a Service Release (SR)")
+  }
   println("Release version : $releaseVersion")
 
   Map<String, String> snapshotVersions = VersionController.getSnapshotVersion(releaseVersion)
