@@ -104,7 +104,18 @@ pipeline {
             MAINTENANCE: release for General Availability of a MAINTENANCE branch.
               REQUIRES running on a `maintenance/...` branch (fails with "On maintenance branch, you
               can only execute a MAINTENANCE release action" style error if run elsewhere, e.g. on master).
-              ex: 1.2610.1-SNAPSHOT is released as 1.2610.1 and the maintenance branch is bumped as 1.2610.2-SNAPSHOT''')
+              REQUIRES the SR_QUALIFIER parameter (ex: SR01).
+              ex: 1.2610.2-SNAPSHOT is released as 1.2610.2-SR01 and the maintenance branch is bumped as 1.2610.3-SNAPSHOT''')
+
+    string(name: 'SR_QUALIFIER',
+           defaultValue: '',
+           description: '''
+          Service Release qualifier, REQUIRED for a MAINTENANCE release, ignored for GA.
+          Must match ^SR\\d+$ (ex: SR01), otherwise the job fails fast in the "Version management" stage.
+          The release version, the git tag and the artifacts get the qualifier:
+          1.2610.2-SNAPSHOT + SR01 is released as 1.2610.2-SR01 (tag component-runtime-1.2610.2-SR01).
+          The next development version stays a plain SNAPSHOT (1.2610.3-SNAPSHOT).
+          Use the next SR number of the Studio service release being built (see repository-knowledge.md).''')
 
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -302,6 +313,9 @@ pipeline {
             if (params.ACTION == 'MAINTENANCE') {
               echo("GA release on maintenance branch")
               isMaintenanceRelease = true
+              if (!(params.SR_QUALIFIER ==~ /^SR\d+$/)) {
+                error("A MAINTENANCE release requires SR_QUALIFIER matching ^SR\\d+\$ (ex: SR01), got: '${params.SR_QUALIFIER}'")
+              }
             }
             else {
               error("On maintenance branch, you can only execute a MAINTENANCE release action")
@@ -335,7 +349,8 @@ pipeline {
           echo 'Manage the release version '
           (releaseVersion, nextVersion,
           maintenanceVersion, maintenanceBranch) = get_release_info(pomVersion,
-                                                                    isMaintenanceRelease)
+                                                                    isMaintenanceRelease,
+                                                                    params.SR_QUALIFIER)
           tagName = "component-runtime-${releaseVersion}"
 
           // Written under target/ so it stays out of the SCM working tree inspected by release:prepare
@@ -568,6 +583,7 @@ private String assemblyExtraBuildParams(Boolean fakeRelease, Boolean noStaging, 
  *
  * @param currentVersion The current version declared in the pom (e.g., "1.2610.0-SNAPSHOT").
  * @param maintenance Indicates whether it is a maintenance release (true) or a main branch release (false).
+ * @param srQualifier Service release qualifier (e.g., "SR01"), appended to the release version of a maintenance release only.
  * @return An ArrayList containing release information:
  *                               - Index 0: Release version.
  *                               - Index 1: Next development version.
@@ -575,7 +591,8 @@ private String assemblyExtraBuildParams(Boolean fakeRelease, Boolean noStaging, 
  *                               - Index 3: Maintenance branch name.
  */
 private ArrayList<String> get_release_info(String currentVersion,
-                                           Boolean maintenance) {
+                                           Boolean maintenance,
+                                           String srQualifier) {
 
   println("Evaluate release name from current version: $currentVersion")
   if (maintenance) {
@@ -585,13 +602,16 @@ private ArrayList<String> get_release_info(String currentVersion,
     println("This is a GA release")
   }
 
-  String releaseVersion = currentVersion.replace('-SNAPSHOT', '')
+  // Unqualified version, used for all the version arithmetic.
+  String baseVersion = currentVersion.replace('-SNAPSHOT', '')
+  // A maintenance release is a service release: 1.2610.2 becomes 1.2610.2-SR01.
+  String releaseVersion = maintenance ? "${baseVersion}-${srQualifier}" : baseVersion
   println("Release version : $releaseVersion")
 
-  Map<String, String> snapshotVersions = VersionController.getSnapshotVersion(releaseVersion)
+  Map<String, String> snapshotVersions = VersionController.getSnapshotVersion(baseVersion)
 
   // New maintenance branch to be created from this release.
-  String maintenanceBranch = VersionController.getMaintenanceBranchName(releaseVersion)
+  String maintenanceBranch = VersionController.getMaintenanceBranchName(baseVersion)
   String maintenanceVersion = snapshotVersions.maintenance
   println("Maintenance version : $maintenanceVersion")
   println("Maintenance branch name : $maintenanceBranch")
