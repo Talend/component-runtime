@@ -23,6 +23,10 @@
   </parent>
 
   <artifactId>configuration-form-sample</artifactId>
+
+  <properties>
+    <talend.build.name>${talend.build.name.base}.configurationFormSample</talend.build.name>
+  </properties>
   <packaging>jar</packaging>
 
   <name>Component Runtime :: Sample Configuration Form</name>

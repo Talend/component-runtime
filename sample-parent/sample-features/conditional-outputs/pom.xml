@@ -23,6 +23,10 @@
   </parent>
 
   <artifactId>conditional-outputs</artifactId>
+
+  <properties>
+    <talend.build.name>${talend.build.name.base}.conditionalOutputs</talend.build.name>
+  </properties>
   <packaging>jar</packaging>
 
   <name>Component Runtime :: Sample Feature @AvailableOutputFlows</name>
