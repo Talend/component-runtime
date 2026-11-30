@@ -22,7 +22,7 @@
     <version>1.2701.0-SNAPSHOT</version>
   </parent>
 
-  <artifactId>configurationFormSample</artifactId>
+  <artifactId>configuration-form-sample</artifactId>
   <packaging>jar</packaging>
 
   <name>Component Runtime :: Sample Configuration Form</name>

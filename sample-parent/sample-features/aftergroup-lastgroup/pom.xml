@@ -23,7 +23,7 @@
   </parent>
 
   <groupId>org.talend.sdk.component.sample.feature</groupId>
-  <artifactId>lastGroup</artifactId>
+  <artifactId>last-group</artifactId>
   <packaging>jar</packaging>
 
   <name>Component Runtime :: Sample Feature @AfterGroup / @LastGroup</name>
