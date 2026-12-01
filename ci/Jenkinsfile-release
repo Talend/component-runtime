@@ -622,7 +622,12 @@ private ArrayList<String> get_release_info(String currentVersion,
   String releaseVersion = currentVersion.replace('-SNAPSHOT', '')
   if (sr) {
     // 1.2610.2-SNAPSHOT is released as 1.2610.2-SR01. Fails on a missing or invalid SR number.
-    releaseVersion = VersionController.getSrReleaseVersion(currentVersion, srNumber)
+    try {
+      releaseVersion = VersionController.getSrReleaseVersion(currentVersion, srNumber)
+    } catch (IllegalArgumentException e) {
+      // One readable line instead of a stack trace.
+      error("RELEASE_TYPE=SR: ${e.message}")
+    }
     println("This is a Service Release (SR)")
   }
   println("Release version : $releaseVersion")
