@@ -47,7 +47,7 @@ final String branchName = env.BRANCH_NAME
 final Boolean isMasterBranch = branchName == 'master'
 final Boolean isMaintenanceBranch = branchName.startsWith('maintenance/')
 final Boolean isMaintenanceRelease = false
-Boolean isSrRelease = false // Service Release: released as <x.y.z>-SRnn
+Boolean isSrRelease = false // Support Release: released as <x.y.z>-SRnn
 final String extraBuildParams = ""
 
 // Job variables declaration
@@ -113,14 +113,14 @@ pipeline {
         description: '''Kind of MAINTENANCE release (LTS versioning rules). Only used with ACTION=MAINTENANCE.
           CLASSIC: classic maintenance release (default, unchanged behavior).
             ex: 1.2610.2-SNAPSHOT is released as 1.2610.2 (tag component-runtime-1.2610.2)
-          SR: Service Release. SR_NUMBER is REQUIRED, and ACTION must be MAINTENANCE (the job fails fast otherwise).
+          SR: Support Release. SR_NUMBER is REQUIRED, and ACTION must be MAINTENANCE (the job fails fast otherwise).
             ex: 1.2610.2-SNAPSHOT with SR_NUMBER=1 is released as 1.2610.2-SR01 (tag component-runtime-1.2610.2-SR01)
             and the maintenance branch is bumped as 1.2610.3-SNAPSHOT''')
 
     string(
         name: 'SR_NUMBER',
         defaultValue: '',
-        description: 'Number of the Service Release, 1 or 2 digits (1 or 01 for SR01). REQUIRED when RELEASE_TYPE=SR, ignored for CLASSIC.')
+        description: 'Number of the Support Release, 1 or 2 digits (1 or 01 for SR01). REQUIRED when RELEASE_TYPE=SR, ignored for CLASSIC.')
 
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -315,7 +315,7 @@ pipeline {
         ///////////////////////////////////////////
         script {
           isSrRelease = params.RELEASE_TYPE == 'SR'
-          // A Service Release is a maintenance release, whatever the branch it is started from.
+          // A Support Release is a maintenance release, whatever the branch it is started from.
           if (isSrRelease && params.ACTION != 'MAINTENANCE') {
             error("RELEASE_TYPE=SR is only allowed with ACTION=MAINTENANCE (got ACTION=${params.ACTION})")
           }
@@ -395,7 +395,7 @@ pipeline {
 
           String description = """
             ----------------------------------------------------------------  
-            Release type: ${isSrRelease ? 'SR (Service Release)' : 'CLASSIC'}  
+            Release type: ${isSrRelease ? 'SR (Support Release)' : 'CLASSIC'}  
             Actual Version $pomVersion will be release as $releaseVersion.  
             After the release the repository will be bumped as $nextVersion.  
             ----------------------------------------------------------------  
@@ -628,7 +628,7 @@ private ArrayList<String> get_release_info(String currentVersion,
       // One readable line instead of a stack trace.
       error("RELEASE_TYPE=SR: ${e.message}")
     }
-    println("This is a Service Release (SR)")
+    println("This is a Support Release (SR)")
   }
   println("Release version : $releaseVersion")
 
