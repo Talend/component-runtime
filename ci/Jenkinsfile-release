@@ -233,10 +233,9 @@ pipeline {
         // asdf install
         ///////////////////////////////////////////
         script {
-          String javaVersion = JenkinsPodConfig.asdfSetVersion("$env.WORKSPACE/.tool-versions", 'java', params.JAVA_VERSION)
-          String mavenVersion = JenkinsPodConfig.asdfSetVersion("$env.WORKSPACE/.tool-versions", 'maven', params.MAVEN_VERSION)
-          JenkinsStatusController.jobDescriptionAppend("Use java $javaVersion with maven  $mavenVersion  ")
-          JenkinsPodConfig.asdfInstall()
+          Map<String, String> requestedVersions = ["java": params.JAVA_VERSION, "maven": params.MAVEN_VERSION] as Map<String, String>
+          Map<String, String> installedVersions = PodController.asdfInstall('.tool-versions', requestedVersions)
+          JenkinsStatusController.jobDescriptionAppend("Used version:  $installedVersions")
         }
 
         ///////////////////////////////////////////
