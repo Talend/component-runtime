@@ -557,13 +557,15 @@ pipeline {
   post {
     always {
       script {
-        AlertingController.sendResultOnSlack(
-            env.SLACK_CI_CHANNEL,
-            currentBuild.result,
-            currentBuild.previousBuild?.result,
-            true, // Post for success and failure for release scripts
-            true,
-            "Failure of $pomVersion $params.ACTION release.")
+        if (!params.DRY_RUN) { // Only send Slack notification for real release, not for dry run
+          AlertingController.sendResultOnSlack(
+              env.SLACK_CI_CHANNEL,
+              currentBuild.result,
+              currentBuild.previousBuild?.result,
+              true, // Post for success and failure for release scripts
+              true,
+              "Failure of $pomVersion $params.ACTION release.")
+        }
       }
       script {
         if (params.JENKINS_DEBUG) {
