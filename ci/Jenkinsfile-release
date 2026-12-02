@@ -560,7 +560,7 @@ pipeline {
         AlertingController.sendResultOnSlack(
             env.SLACK_CI_CHANNEL,
             currentBuild.result,
-            currentBuild.previousBuild.result,
+            currentBuild.previousBuild?.result,
             true, // Post for success and failure for release scripts
             true,
             "Failure of $pomVersion $params.ACTION release.")
