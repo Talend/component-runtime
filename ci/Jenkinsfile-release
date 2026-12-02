@@ -61,7 +61,8 @@ String maintenanceBranch   // created maintenance branch name
 
 pipeline {
   libraries {
-    lib("connectors-lib@2.0.3")  // https://github.com/Talend/tdi-jenkins-shared-libraries
+    // QTDI-3900: pinned on the library branch while the SR number checks are tested; switch to the library tag once released.
+    lib("connectors-lib@lxia-talend/QTDI-3900_sr_number_checks")  // https://github.com/Talend/tdi-jenkins-shared-libraries
   }
 
   agent {
