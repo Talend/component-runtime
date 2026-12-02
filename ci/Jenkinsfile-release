@@ -48,6 +48,7 @@ final Boolean isMasterBranch = branchName == 'master'
 final Boolean isMaintenanceBranch = branchName.startsWith('maintenance/')
 final Boolean isMaintenanceRelease = false
 Boolean isSrRelease = false // Support Release: released as <x.y.z>-SRnn
+String srNotes = ''          // Checks of the SR number against the SR releases of the branch (SR only)
 final String extraBuildParams = ""
 
 // Job variables declaration
@@ -367,6 +368,10 @@ pipeline {
                                                                     params.SR_NUMBER as String)
           tagName = "component-runtime-${releaseVersion}"
 
+          if (isSrRelease) {
+            srNotes = checkSrRelease(branchName, releaseVersion)
+          }
+
           // Written under target/ so it stays out of the SCM working tree inspected by release:prepare
           writeFile file: 'target/release-version-info.txt',
                     text: """\
@@ -401,6 +406,11 @@ pipeline {
             
             """.stripIndent()
           JenkinsStatusController.jobDescriptionAppend(description)
+          if (srNotes) {
+            for (String note : srNotes.split('\n')) {
+              JenkinsStatusController.jobDescriptionAppend(note)
+            }
+          }
 
           ///////////////////////////////////////////
           // Manual validation of release action
@@ -409,8 +419,11 @@ pipeline {
           String checkMsg = """
               You will do a $params.ACTION ${isSrRelease ? 'SR ' : ''}release${params.DRY_RUN ? ' as a **DRY RUN** (nothing published)' : ''}  
               Actual Version $pomVersion will be release as $releaseVersion.  
-              After the release the repository will be bumped as $nextVersion.  
-              **Are you OK to continue?**""".stripIndent()
+              After the release the repository will be bumped as $nextVersion.  """.stripIndent()
+          if (srNotes) {
+            checkMsg += "\n" + srNotes.replace('\n', '  \n')
+          }
+          checkMsg += "\n**Are you OK to continue?**"
 
           // Request user action
           input message: "$checkMsg", ok: 'Yes'
@@ -588,6 +601,36 @@ private String assemblyExtraBuildParams(Boolean fakeRelease, Boolean noStaging, 
   return extraBuildParams
 }
 
+
+/**
+ * Checks the SR number against the SR releases already published on the branch (component-runtime-<version> tags reachable
+ * from HEAD): the release must not exist yet and the SR number must not go backwards (errors, the build stops),
+ * a jump is only a warning. See VersionController.checkSrNumber.
+ *
+ * @return The notes to show in the build description and in the confirmation prompt, one per line.
+ */
+private String checkSrRelease(String branch, String srReleaseVersion) {
+  sh(script: 'git fetch --quiet --tags origin', returnStatus: true)
+  String raw = sh(script: "git tag --merged HEAD --list 'component-runtime-*'", returnStdout: true).trim()
+  List<String> versions = []
+  if (raw) {
+    for (String line : raw.split('\n')) {
+      versions << (line.trim() - 'component-runtime-')
+    }
+  }
+  Map<String, Object> check = VersionController.checkSrNumber(branch, srReleaseVersion, versions)
+  if (check.errors) {
+    error("RELEASE_TYPE=SR: " + check.errors.join(' '))
+  }
+  List<String> notes = []
+  for (String warning : check.warnings) {
+    notes << "WARNING: " + warning
+  }
+  for (String info : check.infos) {
+    notes << info
+  }
+  return notes.join('\n')
+}
 
 /**
  * Retrieves release information based on the provided current version.
