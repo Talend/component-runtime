@@ -42,6 +42,7 @@
     "brace-expansion": "^2.1.7",
     "browserslist": "^4.28.9",
     "compression": "^1.8.2",
+    "cross-spawn": "^7.1.2",
     "fast-uri": "^3.1.9",
     "flatted": "^3.4.2",
     "follow-redirects": "^1.16.1",
@@ -73,13 +74,15 @@
     "shell-quote": "^1.11.0",
     "source-map-js": "^1.2.2",
     "sockjs": "^0.3.24",
+    "terser@5": "^5.51.4",
     "tmp": "^0.2.6",
     "underscore": "^1.13.8",
     "uuid": "^14.0.0",
     "yaml": "^2.8.3",
     "webpack": "^5.105.4",
     "webpack-bundle-analyzer": "^5.3.0",
+    "webpack-dev-middleware": "^7.4.6",
     "websocket-driver": "^0.7.5",
-    "ws": "^8.20.1"
+    "ws": "^8.23.1"
   }
 }
