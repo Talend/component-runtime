@@ -111,17 +111,26 @@ pipeline {
     choice(
         name: 'RELEASE_TYPE',
         choices: ['CLASSIC', 'SR'],
-        description: '''Kind of MAINTENANCE release (LTS versioning rules). Only used with ACTION=MAINTENANCE.
-          CLASSIC: classic maintenance release (default, unchanged behavior).
-            ex: 1.2610.2-SNAPSHOT is released as 1.2610.2 (tag component-runtime-1.2610.2)
-          SR: Support Release. SR_NUMBER is REQUIRED, and ACTION must be MAINTENANCE (the job fails fast otherwise).
-            ex: 1.2610.2-SNAPSHOT with SR_NUMBER=1 is released as 1.2610.2-SR01 (tag component-runtime-1.2610.2-SR01)
-            and the maintenance branch is bumped as 1.2610.3-SNAPSHOT''')
+        description: '''
+          Kind of MAINTENANCE release (LTS versioning rules). Only used with ACTION=MAINTENANCE.
+            CLASSIC: classic maintenance release (default, unchanged behavior).
+              ex: 1.2610.2-SNAPSHOT is released as 1.2610.2 (tag component-runtime-1.2610.2)
+            SR: Support Release. SR_NUMBER is REQUIRED, ACTION must be MAINTENANCE and the branch must be
+              an October maintenance branch (maintenance/<major>.YY10, e.g. maintenance/1.2610):
+              the job fails fast otherwise.
+              ex: 1.2610.2-SNAPSHOT with SR_NUMBER=1 is released as 1.2610.2-SR01 (tag component-runtime-1.2610.2-SR01)
+              and the maintenance branch is bumped as 1.2610.3-SNAPSHOT''')
 
     string(
         name: 'SR_NUMBER',
         defaultValue: '',
-        description: 'Number of the Support Release, 1 or 2 digits (1 or 01 for SR01). REQUIRED when RELEASE_TYPE=SR, ignored for CLASSIC.')
+        description: '''
+          Number of the Support Release, 1 or 2 digits (1 or 01 for SR01).
+          REQUIRED when RELEASE_TYPE=SR, ignored for CLASSIC.
+          It must match the number of the Studio Support Release (SR01, SR02, ...).
+          The job checks it against the SR releases already published on the branch:
+            - the release already exists, or the number is lower than the latest SR: the job fails fast;
+            - the number is higher than the latest SR + 1: a WARNING in the confirmation prompt.''')
 
 
     ///////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -176,29 +185,30 @@ pipeline {
     booleanParam(
         name: 'DRY_RUN',
         defaultValue: false,
-        description: '''OBJECTIVE: validate the computed release/next versions and the pipeline logic itself,
-                        without publishing anything anywhere.
-                        CONSEQUENCES:
-                        - `release:prepare` runs with `-DdryRun=true`: poms are rewritten and validated locally only.
-                        - Nothing is committed, tagged or pushed to git (real repo or fork).
-                        - The perform stage is skipped (it needs a real, tagged
-                        `release:prepare` output to run against).
-                        - The docker, next iteration and maintenance branch stages still run, but in mock
-                        mode: the docker image is only built to a local tar (never pushed), and every
-                        git push is simulated with `git push --dry-run` (no ref is actually updated).
-                        - Nothing is deployed/published to any repository.
-                        Use this first, before a real release, to sanity-check the versions and the job.''')
+        description: '''
+          OBJECTIVE: validate the computed release/next versions and the pipeline logic itself,
+          without publishing anything anywhere.
+          CONSEQUENCES:
+            - `release:prepare` runs with `-DdryRun=true`: poms are rewritten and validated locally only.
+            - Nothing is committed, tagged or pushed to git (real repo or fork).
+            - The perform stage is skipped (it needs a real, tagged `release:prepare` output to run against).
+            - The docker, next iteration and maintenance branch stages still run, but in mock
+              mode: the docker image is only built to a local tar (never pushed), and every
+              git push is simulated with `git push --dry-run` (no ref is actually updated).
+            - Nothing is deployed/published to any repository.
+          Use this first, before a real release, to sanity-check the versions and the job.''')
     booleanParam(
         name: 'FAKE_RELEASE',
         defaultValue: false,
-        description: '''OBJECTIVE: debug the real release mechanics (git tag/commit/push, perform, docker, etc.)
-                        end-to-end, without touching the real talend/component-runtime repository.
-                        CONSEQUENCES:
-                        - This IS a real release: it commits, tags and pushes, and can deploy/publish artifacts.
-                        - The git target is redirected to the fork given by FAKE_REPOSITORY instead of
-                        talend/component-runtime.
-                        Note: if you only want to simulate a release and publish nothing, use DRY_RUN instead —
-                        DRY_RUN and FAKE_RELEASE address different needs and are not interchangeable.''')
+        description: '''
+          OBJECTIVE: debug the real release mechanics (git tag/commit/push, perform, docker, etc.)
+          end-to-end, without touching the real talend/component-runtime repository.
+          CONSEQUENCES:
+            - This IS a real release: it commits, tags and pushes, and can deploy/publish artifacts.
+            - The git target is redirected to the fork given by FAKE_REPOSITORY instead of
+              talend/component-runtime.
+          Note: if you only want to simulate a release and publish nothing, use DRY_RUN instead:
+          DRY_RUN and FAKE_RELEASE address different needs and are not interchangeable.''')
     string(
         name: 'FAKE_REPOSITORY',
         defaultValue: 'acatoire/component-runtime',
