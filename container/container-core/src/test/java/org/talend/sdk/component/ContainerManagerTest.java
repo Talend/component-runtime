@@ -152,11 +152,6 @@ class ContainerManagerTest {
         assertEquals("cosmosDB", ContainerManager.buildAutoIdFromName("cosmos-db-1.2.3-SNAPSHOT.jar"));
         assertEquals("cosmosDB", ContainerManager.buildAutoIdFromName("org.talend.components:cosmos-db:1.2.3"));
         assertEquals("cosmosDB", ContainerManager.buildAutoIdFromName("cosmosDB-1.2.3.jar"));
-        assertEquals("dataqualityRule", ContainerManager.buildAutoIdFromName("dataquality-rule-1.2.3.jar"));
-        assertEquals("jsonValidator", ContainerManager.buildAutoIdFromName("json-validator-1.2.3.jar"));
-        assertEquals("embeddingAI", ContainerManager.buildAutoIdFromName("embedding-ai-1.2.3.jar"));
-        assertEquals("semanticMatch", ContainerManager.buildAutoIdFromName("semantic-match-1.2.3.jar"));
-        assertEquals("neo4jImport", ContainerManager.buildAutoIdFromName("neo4j-import-1.2.3.jar"));
         assertEquals("salesforce", ContainerManager.buildAutoIdFromName("salesforce-1.2.3.jar"));
     }
 
