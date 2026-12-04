@@ -22,7 +22,7 @@ mvn clean install
 
 How to deploy in a studio:
 ```
-java -jar .\target\actionsInForms-x.y.z.car studio-deploy  --location "<path to your studio>" -f
+java -jar .\target\actions-in-forms-x.y.z.car studio-deploy  --location "<path to your studio>" -f
 ```
 
 ## How to use
