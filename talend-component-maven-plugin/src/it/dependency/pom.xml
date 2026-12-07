@@ -119,6 +119,10 @@
               <goal>prepare-repository</goal>
             </goals>
             <phase>test</phase>
+            <configuration>
+              <!-- the default root uses maven.multiModuleProjectDirectory which resolves to the enclosing repository when this IT is cloned under it -->
+              <m2Root>${project.build.directory}/talend-component-kit/maven</m2Root>
+            </configuration>
           </execution>
         </executions>
       </plugin>
