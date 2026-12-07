@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+  Copyright (C) 2006-2026 Talend Inc. - www.talend.com
    Licensed under the Apache License, Version 2.0 (the "License");
   you may not use this file except in compliance with the License.
   You may obtain a copy of the License at
@@ -89,6 +89,13 @@
             <version>@it-component-version@</version>
             <classifier>component</classifier>
             <type>car</type>
+            <!-- TODO QTDI-3642: once Talend/connectors#91 is released, move the IT component to a jdbc version whose pom uses hikari-cp, then remove this HikariCP exclusion. -->
+            <exclusions>
+              <exclusion>
+                <groupId>com.zaxxer</groupId>
+                <artifactId>HikariCP</artifactId>
+              </exclusion>
+            </exclusions>
           </dependency>
           <dependency>
             <groupId>org.talend.components</groupId>
