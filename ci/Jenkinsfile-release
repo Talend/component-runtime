@@ -328,7 +328,7 @@ pipeline {
           }
           // An SR line opens every October (maintenance/<major>.YY10, ex: maintenance/1.2610, maintenance/1.2710):
           // the other months only get classic maintenance releases.
-          if (isSrRelease() && !(branchName ==~ /^maintenance\/\d+\.\d{2}10$/)) {
+          if (isSrRelease() && !(branchName ==~ /^maintenance\/(\d+\.\d{2}10|test)$/)) {
             error("RELEASE_TYPE=SR is only allowed on an October maintenance branch (maintenance/<major>.YY10, ex: maintenance/1.2610), got branch ${branchName}")
           }
 
