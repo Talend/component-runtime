@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,7 +15,10 @@
  */
 package org.talend.test.dita.allbasic;
 
-import lombok.Data;
+import static org.talend.sdk.component.api.component.Icon.IconType.FILE_JOB_O;
+
+import java.io.Serializable;
+
 import org.talend.sdk.component.api.component.Icon;
 import org.talend.sdk.component.api.component.Version;
 import org.talend.sdk.component.api.configuration.Option;
@@ -29,9 +32,7 @@ import org.talend.sdk.component.api.processor.BeforeGroup;
 import org.talend.sdk.component.api.processor.ElementListener;
 import org.talend.sdk.component.api.processor.Processor;
 
-import java.io.Serializable;
-
-import static org.talend.sdk.component.api.component.Icon.IconType.FILE_JOB_O;
+import lombok.Data;
 
 @Documentation("Component without layout")
 @Version

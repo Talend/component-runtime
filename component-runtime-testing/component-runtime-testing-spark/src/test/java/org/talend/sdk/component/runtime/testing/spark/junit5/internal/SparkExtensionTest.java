@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,8 +24,6 @@ import static org.apache.ziplock.JarLocation.jarLocation;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.equalTo;
 
-import scala.Tuple2;
-
 import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
@@ -39,6 +37,8 @@ import org.talend.sdk.component.runtime.testing.spark.SparkClusterRuleTest;
 import org.talend.sdk.component.runtime.testing.spark.internal.BaseSpark;
 import org.talend.sdk.component.runtime.testing.spark.junit5.SparkInject;
 import org.talend.sdk.component.runtime.testing.spark.junit5.WithSpark;
+
+import scala.Tuple2;
 
 import lombok.NoArgsConstructor;
 

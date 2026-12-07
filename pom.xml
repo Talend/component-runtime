@@ -1305,7 +1305,7 @@
           <java>
             <licenseHeader>
               <content><![CDATA[/**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1320,9 +1320,12 @@
  * limitations under the License.
  */]]></content>
             </licenseHeader>
-            <!--eclipse>
-              <file>talend_java_eclipse_formatter.xml</file>
-            </eclipse-->
+            <eclipse>
+              <file>${maven.multiModuleProjectDirectory}/build/talend_java_eclipse_formatter.xml</file>
+            </eclipse>
+            <importOrder>
+              <file>${maven.multiModuleProjectDirectory}/build/talend.importorder</file>
+            </importOrder>
           </java>
           <pom>
             <sortPom>
@@ -1330,13 +1333,6 @@
             </sortPom>
           </pom>
         </configuration>
-        <dependencies>
-          <dependency>
-            <groupId>org.talend.tools</groupId>
-            <artifactId>java-formatter</artifactId>
-            <version>0.2.2</version>
-          </dependency>
-        </dependencies>
         <executions>
           <execution>
             <id>apply</id>
@@ -1350,7 +1346,7 @@
       <plugin>
         <groupId>org.apache.rat</groupId>
         <artifactId>apache-rat-plugin</artifactId>
-        <version>0.14</version>
+        <version>0.16.1</version>
         <configuration>
           <consoleOutput>true</consoleOutput>
           <reportFile>${project.build.directory}/${project.build.finalName}.rat</reportFile>

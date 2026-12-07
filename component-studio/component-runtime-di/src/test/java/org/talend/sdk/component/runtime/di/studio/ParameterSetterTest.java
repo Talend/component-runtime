@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,8 +15,11 @@
  */
 package org.talend.sdk.component.runtime.di.studio;
 
-import lombok.*;
-import lombok.extern.slf4j.Slf4j;
+import java.io.File;
+import java.io.Serializable;
+import java.util.*;
+import java.util.stream.Stream;
+
 import org.junit.Assert;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,10 +34,9 @@ import org.talend.sdk.component.api.service.record.RecordBuilderFactory;
 import org.talend.sdk.component.runtime.base.Delegated;
 import org.talend.sdk.component.runtime.manager.ComponentManager;
 import org.talend.sdk.component.runtime.output.Processor;
-import java.io.File;
-import java.io.Serializable;
-import java.util.*;
-import java.util.stream.Stream;
+
+import lombok.*;
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class ParameterSetterTest {

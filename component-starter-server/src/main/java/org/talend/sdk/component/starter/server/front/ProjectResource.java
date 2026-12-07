@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -362,23 +362,23 @@ public class ProjectResource {
             if (!gitIgnore.exists()) {
                 try (final Writer writer = new FileWriter(gitIgnore)) {
                     switch (ofNullable(project.getModel().getBuildType()).orElse("Maven").toLowerCase(ENGLISH)) {
-                    case "gradle":
-                        writer
-                                .write(".gradle\n" + "/build/\n" + "\n" + "# Ignore Gradle GUI config\n"
-                                        + "gradle-app.setting\n" + "\n"
-                                        + "# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)\n"
-                                        + "!gradle-wrapper.jar\n" + "\n" + "# Cache of project\n"
-                                        + ".gradletasknamecache\n" + "\n"
-                                        + "# # Work around https://youtrack.jetbrains.com/issue/IDEA-116898\n"
-                                        + "# gradle/wrapper/gradle-wrapper.properties\n");
+                        case "gradle":
+                            writer
+                                    .write(".gradle\n" + "/build/\n" + "\n" + "# Ignore Gradle GUI config\n"
+                                            + "gradle-app.setting\n" + "\n"
+                                            + "# Avoid ignoring Gradle wrapper jar file (.jar files are usually ignored)\n"
+                                            + "!gradle-wrapper.jar\n" + "\n" + "# Cache of project\n"
+                                            + ".gradletasknamecache\n" + "\n"
+                                            + "# # Work around https://youtrack.jetbrains.com/issue/IDEA-116898\n"
+                                            + "# gradle/wrapper/gradle-wrapper.properties\n");
 
-                        break;
-                    default: // maven
-                        writer
-                                .write("target/\n" + "pom.xml.tag\n" + "pom.xml.releaseBackup\n"
-                                        + "pom.xml.versionsBackup\n" + "pom.xml.next\n" + "release.properties\n"
-                                        + "dependency-reduced-pom.xml\n" + "buildNumber.properties\n"
-                                        + ".mvn/timing.properties\n");
+                            break;
+                        default: // maven
+                            writer
+                                    .write("target/\n" + "pom.xml.tag\n" + "pom.xml.releaseBackup\n"
+                                            + "pom.xml.versionsBackup\n" + "pom.xml.next\n" + "release.properties\n"
+                                            + "dependency-reduced-pom.xml\n" + "buildNumber.properties\n"
+                                            + ".mvn/timing.properties\n");
                     }
                 }
             }

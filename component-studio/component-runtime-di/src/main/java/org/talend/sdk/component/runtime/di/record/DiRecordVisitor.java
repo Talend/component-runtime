@@ -1,5 +1,5 @@
 /**
- * Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+ * Copyright (C) 2006-2026 Talend Inc. - www.talend.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,8 +27,6 @@ import static org.talend.sdk.component.api.record.SchemaProperty.PATTERN;
 import static org.talend.sdk.component.api.record.SchemaProperty.SCALE;
 import static org.talend.sdk.component.api.record.SchemaProperty.SIZE;
 import static org.talend.sdk.component.api.record.SchemaProperty.STUDIO_TYPE;
-
-import routines.system.Dynamic;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -64,6 +62,8 @@ import org.talend.sdk.component.runtime.di.schema.StudioTypes;
 import org.talend.sdk.component.runtime.manager.service.DefaultServiceProvider;
 import org.talend.sdk.component.runtime.record.MappingUtils;
 import org.talend.sdk.component.runtime.record.RecordBuilderFactoryImpl;
+
+import routines.system.Dynamic;
 
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
@@ -293,13 +293,13 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
         }
 
         switch (studioType) {
-        case StudioTypes.DATE:
-            metadata.getDynamicMetadata().setLogicalType("timestamp-millis");
-            metadata.getDynamicMetadata().setFormat(pattern);
-            break;
-        default:
-            // nop
-            break;
+            case StudioTypes.DATE:
+                metadata.getDynamicMetadata().setLogicalType("timestamp-millis");
+                metadata.getDynamicMetadata().setFormat(pattern);
+                break;
+            default:
+                // nop
+                break;
         }
         return metadata;
     }
