@@ -1222,7 +1222,7 @@
         <plugin>
           <groupId>com.github.eirslett</groupId>
           <artifactId>frontend-maven-plugin</artifactId>
-          <version>${frontend-maven-plugin.version}</version>
+          <version>${frontend.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
