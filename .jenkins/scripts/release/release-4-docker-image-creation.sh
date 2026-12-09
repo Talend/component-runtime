@@ -67,8 +67,8 @@ main() {
   if [[ "${DRY_RUN:-false}" == "true" ]]; then
     printf ">> DRY RUN: skipping checkout of tag %s (nothing was tagged under DRY_RUN)\n" "${tagName}"
   else
-  printf "Checkout the release tag as a branch\n"
-  git checkout -b "${tagName}" "${tagName}"
+    printf "Checkout the release tag as a branch\n"
+    git checkout -b "${tagName}" "${tagName}"
   fi
 
   printf "Activate lastest tagging for master branch\n"
