@@ -42,11 +42,11 @@ final String _ARTIFACT_REGISTRY="**/${_SERVER_DIR}/conf/components-registry.prop
  * Credentials
  */
 
-final def githubPackagesCredentials = usernamePassword(
+final def GITHUB_PACKAGES_CREDENTIALS = usernamePassword(
         credentialsId: 'github-packages-ci-runner-connectors-pat',
         usernameVariable: 'GITHUB_PACKAGES_LOGIN',
         passwordVariable: 'GITHUB_PACKAGES_TOKEN')
-final def dockerCredentials = usernamePassword(
+final def ARTIFACTORY_CREDENTIALS = usernamePassword(
         credentialsId: 'artifactory-datapwn-credentials',
         usernameVariable: 'DOCKER_USER',
         passwordVariable: 'DOCKER_PASS')
