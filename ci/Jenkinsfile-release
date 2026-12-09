@@ -203,8 +203,8 @@ pipeline {
           end-to-end, without touching the real talend/component-runtime repository.
           CONSEQUENCES:
             - This IS a real release: it commits, tags and pushes, and can deploy/publish artifacts.
-            - The git target is redirected to the fork given by FAKE_REPOSITORY instead of
-              talend/component-runtime.
+            - The git origin and the POM SCM URLs are redirected to the fork given by
+              FAKE_REPOSITORY. The job fails if FAKE_REPOSITORY is talend/component-runtime.
           Note: if you only want to simulate a release and publish nothing, use DRY_RUN instead:
           DRY_RUN and FAKE_RELEASE address different needs and are not interchangeable.''')
     string(
@@ -286,11 +286,22 @@ pipeline {
           }
 
           if (params.FAKE_RELEASE) {
+            // The POM SCM URLs are literal and the scripts push to origin: redirect both, or refuse to run.
+            String fakeRepo = params.FAKE_REPOSITORY.trim()
+            if (!(fakeRepo ==~ /[\w.-]+\/[\w.-]+/) || fakeRepo.equalsIgnoreCase('talend/component-runtime')) {
+              error "FAKE_REPOSITORY must be a fork 'owner/repo' other than talend/component-runtime, got '$fakeRepo'"
+            }
+            sh """
+              set -e
+              git remote set-url origin git@github.com:${fakeRepo}.git
+              sed -i -E '/<scm>/,/<\\/scm>/ s#(github\\.com[:/])talend/component-runtime#\\1${fakeRepo}#I' pom.xml
+              git commit -a -m '[jenkins-release] redirect SCM to fake release fork ${fakeRepo}'
+            """
             // updating build description
             description = """
             ---------------------------------------------------  
             This is a fake release:  
-            - git tag and commits target the fork $params.FAKE_REPOSITORY
+            - origin and the POM SCM URLs are redirected to the fork $params.FAKE_REPOSITORY
             ---------------------------------------------------  
             
             """.stripIndent()
