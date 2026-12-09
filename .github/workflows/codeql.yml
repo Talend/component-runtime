@@ -45,7 +45,7 @@ jobs:
         run: >
           mvn --batch-mode --no-transfer-progress package
           -T 1C
-          -pl '!documentation,!images,!images/component-server-image,!images/component-starter-server-image,!reporting,!sample-parent/sample-features/loading-analysis/loading-dependencies-with-dataset,!sample-parent/sample-features/loading-analysis/loading-dependencies-with-datastore,!sample-parent/sample-features/loading-analysis/loading-dependencies-with-dynamicDependenciesConfiguration,!sample-parent/sample-features/loading-analysis/loading-dependencies-with-dataprepRunAnnotation'
+          -pl '!documentation,!images,!images/component-server-image,!images/component-starter-server-image,!reporting'
           -Dmaven.test.skip=true
           -Djacoco.skip=true
           -Dmaven.javadoc.skip=true
