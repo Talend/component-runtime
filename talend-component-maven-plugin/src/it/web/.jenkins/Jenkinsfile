@@ -42,15 +42,21 @@ final String _ARTIFACT_REGISTRY="**/${_SERVER_DIR}/conf/components-registry.prop
  * Credentials
  */
 
-final def _NEXUS_CREDENTIALS = usernamePassword(
-  credentialsId: 'nexus-artifact-zl-credentials',
-  usernameVariable: 'NEXUS_USER',
-  passwordVariable: 'NEXUS_PASS')
+final def githubPackagesCredentials = usernamePassword(
+        credentialsId: 'github-packages-ci-runner-connectors-pat',
+        usernameVariable: 'GITHUB_PACKAGES_LOGIN',
+        passwordVariable: 'GITHUB_PACKAGES_TOKEN')
+final def dockerCredentials = usernamePassword(
+        credentialsId: 'artifactory-datapwn-credentials',
+        usernameVariable: 'DOCKER_USER',
+        passwordVariable: 'DOCKER_PASS')
 
 final def _TENANT_ID_RD = string(
   credentialsId: 'component-runtime-api-tenant-id-rd',
   variable: 'componentRuntimeApiTenantId_Rd'
 )
+final List REMOTE_REPO_CREDENTIALS = [ARTIFACTORY_CREDENTIALS,
+                                      GITHUB_PACKAGES_CREDENTIALS]
 
 /**
  * Options
@@ -209,7 +215,7 @@ pipeline {
         expression { runtimeVersion.contains('-SNAPSHOT') }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/tcomp-build-fast.sh ${_ROOT_PATH}/pom.xml"
           }
@@ -221,7 +227,7 @@ pipeline {
         expression { runtimeVersion.contains('-SNAPSHOT') }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/tcomp-build-sample-connector.sh ${_ROOT_PATH}/sample-parent/sample-connector/pom.xml"
           }
@@ -233,7 +239,7 @@ pipeline {
         expression { runApiTests }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh """
               bash "${_SCRIPTS_PATH}/server-registry-init.sh" "${_DOWNLOAD_DIR}" \
@@ -261,7 +267,7 @@ pipeline {
         expression { runApiTests }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh """
               bash "${_SCRIPTS_PATH}/server-registry-start.sh" "${_INSTALL_DIR}" \
@@ -277,7 +283,7 @@ pipeline {
         expression { runApiTests }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/server-check.sh ${_SERVER_PORT}"
           }
@@ -289,7 +295,7 @@ pipeline {
         expression { runApiTests }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS, _TENANT_ID_RD]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS + [_TENANT_ID_RD]) {
           sh """
             bash ${_SCRIPTS_PATH}/apitester-run.sh ${_TESTS_PATH}\
                                                    ${MAVEN_SETTINGS}\
@@ -320,7 +326,7 @@ pipeline {
           println "API tests skipped - QTDI-3757, nothing to publish"
         }
         else {
-          withCredentials([_NEXUS_CREDENTIALS]) {
+          withCredentials(REMOTE_REPO_CREDENTIALS) {
             sh """
               printf "======== Stop server\n"
               bash ${_SCRIPTS_PATH}/server-registry-stop.sh ${_INSTALL_DIR}
