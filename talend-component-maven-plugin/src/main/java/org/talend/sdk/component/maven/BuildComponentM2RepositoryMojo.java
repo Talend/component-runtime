@@ -91,6 +91,13 @@ public class BuildComponentM2RepositoryMojo extends ComponentDependenciesBase {
     @Parameter(property = "talend-m2.registryBase")
     private File componentRegistryBase;
 
+    /**
+     * Optional properties file (artifactId=legacy plugin id), each legacy id is also registered as a key
+     * so that lookups by the historical plugin id still resolve.
+     */
+    @Parameter(property = "talend-m2.legacyPluginIds")
+    private File legacyPluginIds;
+
     private Path componentRegistryBasePath; // Can't get a Path directly from a @Parameter...
 
     @Parameter(property = "talend-m2.root",
@@ -141,6 +148,7 @@ public class BuildComponentM2RepositoryMojo extends ComponentDependenciesBase {
         }
 
         writeRegistry(getNewComponentRegistry(cars));
+        copyLegacyPluginIds();
         if (createDigestRegistry) {
             writeDigest(getDigests());
         }
@@ -188,8 +196,58 @@ public class BuildComponentM2RepositoryMojo extends ComponentDependenciesBase {
             }
         }
         cars.forEach(car -> components.put(car.getArtifactId(), computeCoordinates(car)));
+        addLegacyPluginIds(components);
 
         return components;
+    }
+
+    // only the aliases really registered, so the runtime never applies a colliding one
+    private final Properties appliedLegacyPluginIds = new Properties();
+
+    private void addLegacyPluginIds(final Properties components) {
+        if (legacyPluginIds == null) {
+            return;
+        }
+        if (!legacyPluginIds.isFile()) {
+            getLog().warn("Legacy plugin ids file " + legacyPluginIds + " not found, legacy ids are not registered");
+            return;
+        }
+
+        final Properties legacy = new Properties();
+        try (final InputStream source = new FileInputStream(legacyPluginIds)) {
+            legacy.load(source);
+        } catch (final IOException e) {
+            throw new IllegalStateException(e);
+        }
+        legacy.stringPropertyNames().forEach(name -> {
+            final String gav = components.getProperty(name);
+            if (gav == null) {
+                return;
+            }
+            final String legacyId = legacy.getProperty(name);
+            final String existing = components.getProperty(legacyId);
+            if (existing != null && !existing.equals(gav)) {
+                getLog()
+                        .warn("Legacy plugin id '" + legacyId + "' of '" + name + "' is already registered for '"
+                                + existing + "', it is not overwritten");
+                return;
+            }
+            components.setProperty(legacyId, gav);
+            appliedLegacyPluginIds.setProperty(name, legacyId);
+        });
+    }
+
+    // runtime containers read this file from the m2 root, the extension jar is not visible from their classpath
+    private void copyLegacyPluginIds() {
+        if (legacyPluginIds == null) {
+            return;
+        }
+        if (!legacyPluginIds.isFile()) {
+            getLog().warn("Legacy plugin ids file " + legacyPluginIds + " not found, legacy ids are not registered");
+            return;
+        }
+
+        writeProperties(appliedLegacyPluginIds, getRegistry().resolveSibling("legacy-plugin-ids.properties"));
     }
 
     private void writeProperties(final Properties content, final Path location) {
