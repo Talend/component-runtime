@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-#  Copyright (C) 2006-2025 Talend Inc. - www.talend.com
+#  Copyright (C) 2006-2026 Talend Inc. - www.talend.com
 #
 #  Licensed under the Apache License, Version 2.0 (the "License");
 #  you may not use this file except in compliance with the License.
@@ -24,16 +24,16 @@ main() {
 
   printf ">> Maven perform release"
 
-  local release_profiles="release,ossrh,gpg2"
+  local release_profiles="release,gpg-keyring,gpg2"
 
+  # Release artifacts are published on the packages of this repository (QTDI-3791), see the release profile.
   mvn release:perform \
     --batch-mode \
     --errors \
-    --define arguments="-DskipTests -DskipITs -Dcheckstyle.skip -Denforcer.skip=true -Drat.skip" \
+    --define arguments="-DskipTests -DskipITs -Dinvoker.skip=true -Dcheckstyle.skip -Denforcer.skip=true -Drat.skip" \
     --settings .jenkins/settings.xml \
     --activate-profiles "$release_profiles" \
     "${extraBuildParams[@]}"
-
 }
 
 main "$@"

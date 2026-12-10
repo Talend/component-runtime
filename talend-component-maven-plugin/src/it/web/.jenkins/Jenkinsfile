@@ -1,5 +1,5 @@
 //
-//  Copyright (C) 2006-2024 Talend Inc. - www.talend.com
+//  Copyright (C) 2006-2026 Talend Inc. - www.talend.com
 //
 //  Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -42,15 +42,21 @@ final String _ARTIFACT_REGISTRY="**/${_SERVER_DIR}/conf/components-registry.prop
  * Credentials
  */
 
-final def _NEXUS_CREDENTIALS = usernamePassword(
-  credentialsId: 'nexus-artifact-zl-credentials',
-  usernameVariable: 'NEXUS_USER',
-  passwordVariable: 'NEXUS_PASS')
+final def GITHUB_PACKAGES_CREDENTIALS = usernamePassword(
+        credentialsId: 'github-packages-ci-runner-connectors-pat',
+        usernameVariable: 'GITHUB_PACKAGES_LOGIN',
+        passwordVariable: 'GITHUB_PACKAGES_TOKEN')
+final def ARTIFACTORY_CREDENTIALS = usernamePassword(
+        credentialsId: 'artifactory-datapwn-credentials',
+        usernameVariable: 'DOCKER_USER',
+        passwordVariable: 'DOCKER_PASS')
 
 final def _TENANT_ID_RD = string(
   credentialsId: 'component-runtime-api-tenant-id-rd',
   variable: 'componentRuntimeApiTenantId_Rd'
 )
+final List REMOTE_REPO_CREDENTIALS = [ARTIFACTORY_CREDENTIALS,
+                                      GITHUB_PACKAGES_CREDENTIALS]
 
 /**
  * Options
@@ -62,11 +68,17 @@ String _API_TEST_FILES_PATTERN = '**/src/it/web/test/**/*.json'
 String runtimeVersion = "default"
 String apiTesterEnv = "component_runtime_ci"
 String tenantInstance = "eu"
+// QTDI-3757: the API tests are skipped unless requested (RUN_API_TESTS) or running on master.
+// Computed in the "Prepare" stage.
+boolean runApiTests = false
 
 /**
  * The pipeline
  */
 pipeline {
+  libraries {
+    lib("tqa-e2e-tests-tool@v2.4.2-ttp2")  // https://github.com/Talend/tqa-e2e-testing-tool
+  }
   /**
    * agent
    */
@@ -91,6 +103,12 @@ pipeline {
       description: 'Choose the component-runtime.version to be used from Nexus. Keep default to use the pom version (1.45.0 minimum) or an other ex: 1.45.0-SNAPSHOT'
     )
     booleanParam(
+      name: 'RUN_API_TESTS',
+      defaultValue: false,
+      description: '''
+        QTDI-3757: the API tests are skipped by default (API Tester /license endpoint change, QAPI-3138),
+        except on the master branch where they always run. Tick to force the execution on any other branch.''')
+    booleanParam(
       name: 'JENKINS_DEBUG',
       defaultValue: false,
       description: '''
@@ -113,11 +131,10 @@ pipeline {
     MAVEN_SETTINGS = "${_ROOT_PATH}/talend-component-maven-plugin/src/it/web/.jenkins/settings.xml"
     DECRYPTER_ARG = "--define talend.maven.decrypter.m2.location=${_ROOT_PATH}/.jenkins/"
     MAVEN_OPTS = [
-      "-Dmaven.artifact.threads=128",
+      "-Dmaven.artifact.threads=256",
       "-Dorg.slf4j.simpleLogger.showDateTime=true",
       "-Dorg.slf4j.simpleLogger.showThreadName=true",
       "-Dorg.slf4j.simpleLogger.dateTimeFormat=HH:mm:ss",
-      "-Dtalend-image.layersCacheDirectory=/root/.dockercache"
     ].join(' ')
 
   }
@@ -133,27 +150,18 @@ pipeline {
    * stages
    */
   stages {
-    stage('Validate parameters') {
+    stage('Prepare') {
       steps {
-        ///////////////////////////////////////////
-        // asdf install
-        ///////////////////////////////////////////
         script {
-          println "asdf install the content of repository .tool-versions'\n"
-          sh 'bash .jenkins/scripts/asdf_install.sh'
-        }
-        ///////////////////////////////////////////
-        // Validate parameters
-        ///////////////////////////////////////////
-        script {
+          JenkinsPodConfig.asdfInstall()
 
           println "Get actual tck version from ${_ROOT_PATH}/pom.xml: \n"
-          TCOMP_VERSION = sh (
+          String tcompVersion = sh (
             script: "bash ${_SCRIPTS_PATH}/pom-get-version.sh ${_ROOT_PATH}/pom.xml",
             returnStdout: true
           ).trim()
 
-          println "TCOMP_VERSION on the pom file is ${TCOMP_VERSION}\n"
+          println "tcompVersion on the pom file is ${tcompVersion}\n"
 
           // RUNTIME_VERSION
           try {
@@ -163,10 +171,15 @@ pipeline {
             runtimeVersion = "default"
           }
 
-          println "Requested TCOMP_VERSION is ${runtimeVersion}\n"
+          runApiTests = params.RUN_API_TESTS || env.BRANCH_NAME == 'master'
+          if (!runApiTests) {
+            println "API tests skipped - QTDI-3757, run with RUN_API_TESTS=true or on master\n"
+          }
+
+          println "Requested tcompVersion is ${runtimeVersion}\n"
 
           if (runtimeVersion == "default") {
-            runtimeVersion = "${TCOMP_VERSION}"
+            runtimeVersion = "${tcompVersion}"
             println "RUNTIME_VERSION not supplied, local value will be used (${runtimeVersion})\n"
           }
         }
@@ -192,18 +205,8 @@ pipeline {
         // Updating build displayName and description
         ///////////////////////////////////////////
         script {
-
-          String user_name = currentBuild.getBuildCauses('hudson.model.Cause$UserIdCause').userId[0]
-          if ( user_name == null) { user_name = "auto" }
-
-          currentBuild.displayName = (
-            "#$currentBuild.number: $user_name - $runtimeVersion"
-          )
-
-          // updating build description
-          String description = """
-            Debug: $params.JENKINS_DEBUG""".stripIndent()
-          job_description_append(description)
+          JenkinsStatusController.jobNameCreation(runtimeVersion)
+          JenkinsStatusController.jobDescriptionAppend("Debug: $params.JENKINS_DEBUG")
         }
       }
     }
@@ -212,7 +215,7 @@ pipeline {
         expression { runtimeVersion.contains('-SNAPSHOT') }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/tcomp-build-fast.sh ${_ROOT_PATH}/pom.xml"
           }
@@ -224,7 +227,7 @@ pipeline {
         expression { runtimeVersion.contains('-SNAPSHOT') }
       }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/tcomp-build-sample-connector.sh ${_ROOT_PATH}/sample-parent/sample-connector/pom.xml"
           }
@@ -232,8 +235,11 @@ pipeline {
       }
     }
     stage('Prepare component-runtime server') {
+      when {
+        expression { runApiTests }
+      }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh """
               bash "${_SCRIPTS_PATH}/server-registry-init.sh" "${_DOWNLOAD_DIR}" \
@@ -241,7 +247,7 @@ pipeline {
                                                               "${_COVERAGE_DIR}" \
                                                               "${runtimeVersion}" \
                                                               '1.41.0' \
-                                                              '/root/.m2/repository' \
+                                                              '/home/jenkins/.m2/repository' \
                                                               "${_SERVER_PORT}"
               """.stripIndent()
           }
@@ -257,8 +263,11 @@ pipeline {
       }
     }
     stage('Start component-runtime server') {
+      when {
+        expression { runApiTests }
+      }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh """
               bash "${_SCRIPTS_PATH}/server-registry-start.sh" "${_INSTALL_DIR}" \
@@ -270,8 +279,11 @@ pipeline {
       }
     }
     stage('Check component-runtime server') {
+      when {
+        expression { runApiTests }
+      }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS) {
           script {
             sh "bash ${_SCRIPTS_PATH}/server-check.sh ${_SERVER_PORT}"
           }
@@ -279,8 +291,11 @@ pipeline {
       }
     }
     stage('Execute Test') {
+      when {
+        expression { runApiTests }
+      }
       steps {
-        withCredentials([_NEXUS_CREDENTIALS, _TENANT_ID_RD]) {
+        withCredentials(REMOTE_REPO_CREDENTIALS + [_TENANT_ID_RD]) {
           sh """
             bash ${_SCRIPTS_PATH}/apitester-run.sh ${_TESTS_PATH}\
                                                    ${MAVEN_SETTINGS}\
@@ -307,70 +322,73 @@ pipeline {
     always {
 
       script {
-        withCredentials([_NEXUS_CREDENTIALS]) {
-          sh """
-            printf "======== Stop server\n"
-            bash ${_SCRIPTS_PATH}/server-registry-stop.sh ${_INSTALL_DIR}
-            printf "======== Generate jacoco report \n"
-            bash ${_SCRIPTS_PATH}/jacoco-report.sh ${_INSTALL_DIR} ${_COVERAGE_DIR}
-            printf "======== Generate Html reports\n"
-            bash ${_SCRIPTS_PATH}/jacoco-html.sh ${_TESTS_PATH} ${MAVEN_SETTINGS}
-          """
-          archiveJenkinsLog()
+        if (!runApiTests) {
+          println "API tests skipped - QTDI-3757, nothing to publish"
         }
-      }
+        else {
+          withCredentials(REMOTE_REPO_CREDENTIALS) {
+            sh """
+              printf "======== Stop server\n"
+              bash ${_SCRIPTS_PATH}/server-registry-stop.sh ${_INSTALL_DIR}
+              printf "======== Generate jacoco report \n"
+              bash ${_SCRIPTS_PATH}/jacoco-report.sh ${_INSTALL_DIR} ${_COVERAGE_DIR}
+              printf "======== Generate Html reports\n"
+              bash ${_SCRIPTS_PATH}/jacoco-html.sh ${_TESTS_PATH} ${MAVEN_SETTINGS}
+            """
+            archiveJenkinsLog()
+          }
 
-      // recordIssues is a multi result file publisher allowing to have the same publish format on multiples analysis.
-      recordIssues (
-        // By default, static analysis results are only recorded for stable or unstable builds,
-        // but not for failed builds: analysis results might be inaccurate if the build failed.
-        enabledForFailure: true,
-        // If there are errors while scanning the console log or files for issues (e.g., file pattern matches no files,
-        // source files could not be copied, etc.) then the warning plugin will show these errors in a separate
-        // view but does not alter the build state.
-        failOnError: false,
-        tools: [
-          // Scan and publish to do and fix me in api test files
-          taskScanner(
-            id: 'todo-tck-api-test',
-            name: 'api-test Todo(low)/Fixme(high)',
-            includePattern: _API_TEST_FILES_PATTERN,
-            ignoreCase: true,
-            highTags: 'FIX_ME, FIXME',
-            lowTags: 'TO_DO, TODO'
-          ),
-          // Publish api tests as junit
-          junitParser(
-            id: 'unit-test',
-            name: 'tcomp API Test',
-            pattern: _API_TEST_RESULT_PATTERN
+          // recordIssues is a multi result file publisher allowing to have the same publish format on multiples analysis.
+          recordIssues (
+            // By default, static analysis results are only recorded for stable or unstable builds,
+            // but not for failed builds: analysis results might be inaccurate if the build failed.
+            enabledForFailure: true,
+            // If there are errors while scanning the console log or files for issues (e.g., file pattern matches no files,
+            // source files could not be copied, etc.) then the warning plugin will show these errors in a separate
+            // view but does not alter the build state.
+            failOnError: false,
+            tools: [
+              // Scan and publish to do and fix me in api test files
+              taskScanner(
+                id: 'todo-tck-api-test',
+                name: 'api-test Todo(low)/Fixme(high)',
+                includePattern: _API_TEST_FILES_PATTERN,
+                ignoreCase: true,
+                highTags: 'FIX_ME, FIXME',
+                lowTags: 'TO_DO, TODO'
+              ),
+              // Publish api tests as junit
+              junitParser(
+                id: 'unit-test',
+                name: 'tcomp API Test',
+                pattern: _API_TEST_RESULT_PATTERN
+              )
+            ]
           )
-        ]
-      )
 
-      // Talend Test Orchestrator only work with the basic junit plugin
-      // TODO: TTO-562 - Implement recordIssues in TTO to stop using junit
-      junit(
-        checksName: 'tcomp API Test for tto',
-        keepLongStdio: true, // Standard output/error will be retained in the test results after the build completes.
-        testResults: _API_TEST_RESULT_PATTERN,
-        skipMarkingBuildUnstable: false,  // junitParser already publish job status.
-        allowEmptyResults: true, // Do not fail a build on missing test result files or empty test results.
-      )
+          // Talend Test Orchestrator only work with the basic junit plugin
+          // TODO: TTO-562 - Implement recordIssues in TTO to stop using junit
+          junit(
+            checksName: 'tcomp API Test for tto',
+            keepLongStdio: true, // Standard output/error will be retained in the test results after the build completes.
+            testResults: _API_TEST_RESULT_PATTERN,
+            skipMarkingBuildUnstable: false,  // junitParser already publish job status.
+            allowEmptyResults: true, // Do not fail a build on missing test result files or empty test results.
+          )
 
-      script {
-        println "====== Publish API Coverage"
-        publishCoverage adapters: [jacocoAdapter("**/coverage/report.xml")]
-        println "====== Publish HTML API Coverage"
-        publishHTML([
-          allowMissing         : true,
-          alwaysLinkToLastBuild: false,
-          keepAll              : true,
-          reportDir            : "${_COVERAGE_DIR}/html",
-          reportFiles          : 'index.html',
-          reportName           : 'API Coverage',
-          reportTitles         : 'API Coverage'
-        ])
+          println "====== Publish API Coverage"
+          publishCoverage adapters: [jacocoAdapter("**/coverage/report.xml")]
+          println "====== Publish HTML API Coverage"
+          publishHTML([
+            allowMissing         : true,
+            alwaysLinkToLastBuild: false,
+            keepAll              : true,
+            reportDir            : "${_COVERAGE_DIR}/html",
+            reportFiles          : 'index.html',
+            reportName           : 'API Coverage',
+            reportTitles         : 'API Coverage'
+          ])
+        }
       }
 
       // FIXME: TCOMP-2244	Meecrowave stop doesn't work so the artifact cmd is failing (file nos accessible)
@@ -381,48 +399,11 @@ pipeline {
 
       script {
         if (params.JENKINS_DEBUG) {
-          jenkinsBreakpoint()
+          JenkinsController.jenkinsBreakpoint()
         }
       }
     }
   }
-}
-
-/**
- * Append a new line to job description
- * This is MARKDOWN, do not forget double space at the end of line
- *
- * @param new line
- * @return void
- */
-private void job_description_append(String new_line) {
-  if (currentBuild.description == null) {
-    println "Create the job description with: \n$new_line"
-    currentBuild.description = new_line
-  } else {
-    println "Edit the job description adding: $new_line"
-    currentBuild.description = currentBuild.description + '\n' + new_line
-  }
-}
-
-/**
- * Implement a simple breakpoint to stop actual job
- * Use the method anywhere you need to stop
- * The first usage is to keep the pod alive on post stage.
- * Change and restore the job description to be more visible
- *
- * @param job_description_to_backup
- * @return void
- */
-private void jenkinsBreakpoint() {
-  // Backup the description
-  String job_description_backup = currentBuild.description
-  // updating build description
-  currentBuild.description = "ACTION NEEDED TO CONTINUE \n ${job_description_backup}"
-  // Request user action
-  input message: 'Finish the job?', ok: 'Yes'
-  // updating build description
-  currentBuild.description = "$job_description_backup"
 }
 
 /**
