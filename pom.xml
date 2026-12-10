@@ -211,7 +211,6 @@
     <jsoup.version>1.15.3</jsoup.version>
 
     <!-- deprecated after -->
-    <talend-icon.version>3.8.0</talend-icon.version>
     <talend-ui.version>5.23.0</talend-ui.version>
 
     <!-- for the starter -->
