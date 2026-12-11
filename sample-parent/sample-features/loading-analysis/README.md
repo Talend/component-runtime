@@ -54,7 +54,7 @@ As you can see in the previous example, the annotated `@DynamicDependencies` ser
 So, 3 TCK modules have been designed, each one provide a service with one of those parameter types:
 - loading-dependencies-with-datastore
 - loading-dependencies-with-dataset
-- loading-dependencies-with-dynamicDependenciesConfiguration
+- loading-dependencies-with-dynamic-dependencies-configuration
 Those 3 modules has the module `loading-dependencies-common` as dependency. They all have a service that inherits `AbstractDynamicDependenciesService`, that implements the `@DynamicDependencies` annotated method.
 
 #### How to configure them?

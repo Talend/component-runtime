@@ -497,8 +497,8 @@
                                    "familyId":  "Y29uZmlndXJhdGlvbkZvcm1TYW1wbGUjc2FtcGxlRm9ybQ",
                                    "id":  "Y29uZmlndXJhdGlvbkZvcm1TYW1wbGUjc2FtcGxlRm9ybSNJbnB1dA",
                                    "name":  "Input",
-                                   "plugin":  "configurationFormSample",
-                                   "pluginLocation":  "org.talend.sdk.component:configurationFormSample:1.82.0-SNAPSHOT"
+                                   "plugin":  "configuration-form-sample",
+                                   "pluginLocation":  "org.talend.sdk.component:configuration-form-sample:1.82.0-SNAPSHOT"
                                },
                         "inputFlows":  [
 
