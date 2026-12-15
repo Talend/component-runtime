@@ -111,6 +111,43 @@ class ContainerManagerTest {
     }
 
     @Test
+    void legacyContainerId(final TempJars jars) {
+        Stream.of("cosmos-db-1.2.3.jar", "cosmos-db-1.2.3-SNAPSHOT.jar").forEach(jarName -> {
+            try (final ContainerManager manager = createDefaultManager()) {
+                final File module = createZiplockJar(jars);
+                final File jar = new File(module.getParentFile(), jarName);
+                assertTrue(module.renameTo(jar));
+                final Container container = manager.builder(jar.getAbsolutePath()).create();
+                assertEquals("cosmosDB", container.getId());
+                assertTrue(manager.find("cosmos-db").isPresent());
+                assertTrue(jar.delete());
+            }
+        });
+    }
+
+    @Test
+    void legacyIdIsKeptAsIs(final TempJars jars) {
+        try (final ContainerManager manager = createDefaultManager()) {
+            final File module = createZiplockJar(jars);
+            final File jar = new File(module.getParentFile(), "cosmosDB-1.2.3.jar");
+            assertTrue(module.renameTo(jar));
+            assertEquals("cosmosDB", manager.builder(jar.getAbsolutePath()).create().getId());
+            assertTrue(jar.delete());
+        }
+    }
+
+    @Test
+    void legacyPluginIdsAreRemapped() {
+        try (final ContainerManager manager = createDefaultManager()) {
+            assertEquals("cosmosDB", manager.buildAutoIdFromName("/m2/cosmos-db/1.2.3/cosmos-db-1.2.3.jar"));
+            assertEquals("cosmosDB", manager.buildAutoIdFromName("cosmos-db-1.2.3-SNAPSHOT.jar"));
+            assertEquals("cosmosDB", manager.buildAutoIdFromName("org.talend.components:cosmos-db:1.2.3"));
+            assertEquals("cosmosDB", manager.buildAutoIdFromName("cosmosDB-1.2.3.jar"));
+            assertEquals("salesforce", manager.buildAutoIdFromName("salesforce-1.2.3.jar"));
+        }
+    }
+
+    @Test
     void listeners(final TempJars jars) {
         final Collection<String> states = new ArrayList<>();
         final ContainerListener listener = new ContainerListener() {
