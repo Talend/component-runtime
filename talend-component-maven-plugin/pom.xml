@@ -123,11 +123,6 @@
     </dependency>
 
     <dependency>
-      <groupId>com.google.cloud.tools</groupId>
-      <artifactId>jib-core</artifactId>
-    </dependency>
-
-    <dependency>
       <groupId>org.apache.xbean</groupId>
       <artifactId>xbean-finder-shaded</artifactId>
       <version>${xbean.version}</version>
