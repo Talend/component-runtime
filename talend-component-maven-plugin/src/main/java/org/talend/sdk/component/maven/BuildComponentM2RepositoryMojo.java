@@ -239,11 +239,11 @@ public class BuildComponentM2RepositoryMojo extends ComponentDependenciesBase {
 
     // runtime containers read this file from the m2 root, the extension jar is not visible from their classpath
     private void copyLegacyPluginIds() {
-        if (legacyPluginIds == null) {
-            return;
-        }
-        if (!legacyPluginIds.isFile()) {
-            getLog().warn("Legacy plugin ids file " + legacyPluginIds + " not found, legacy ids are not registered");
+        if (legacyPluginIds == null || !legacyPluginIds.isFile()) {
+            if (legacyPluginIds != null) {
+                getLog().warn("Legacy plugin ids file " + legacyPluginIds + " not found, legacy ids are not registered");
+            }
+            writeProperties(new Properties(), getRegistry().resolveSibling("legacy-plugin-ids.properties"));
             return;
         }
 
