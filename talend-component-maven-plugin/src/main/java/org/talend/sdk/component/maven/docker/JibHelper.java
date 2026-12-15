@@ -145,7 +145,7 @@ public class JibHelper implements AutoCloseable {
                 }
                 builder
                         .containerize(configureContainer(Containerizer.to(registryImage), executor,
-                                "Talend Singer Maven Plugin"));
+                                "Talend Component Maven Plugin"));
                 log.info("Pushed image='" + imageName + "', tag='" + tag + "'");
             }
         } else {
