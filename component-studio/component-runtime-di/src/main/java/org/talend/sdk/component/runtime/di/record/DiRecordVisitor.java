@@ -353,13 +353,8 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
         if (allowSpecialName) {
             name = entry.getOriginalFieldName();
 
-            Integer idx = nameToIndex.get(entry.getName());
-            if (idx != null) {
-                index = idx;
-            } else {
-                // this should never happen, a safe code here
-                index = dynamic.getDynamic().getIndex(name);
-            }
+            final Integer idx = nameToIndex.get(entry.getName());
+            index = idx != null ? idx : -1;
         } else {
             name = recordFieldsMap.computeIfAbsent(entry.getName(), key -> recordFields
                     .stream()
@@ -367,16 +362,16 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
                     .findFirst()
                     .orElse(key));
 
-            // Studio may rename the shared metadata (ex: lowercase), so resolve by the stable name first
+            // Studio may rename the shared metadata (ex: lowercase), so only the stable key is reliable
             final Integer idx = nameToIndex.get(name);
-            index = idx != null ? idx : dynamic.getDynamic().getIndex(name);
+            index = idx != null ? idx : -1;
         }
 
         final DynamicMetadataWrapper metadata;
         if (index < 0) {
             metadata = generateMetadata(entry);
             dynamic.getDynamic().metadatas.add(metadata.getDynamicMetadata());
-            index = dynamic.getDynamic().getIndex(name);
+            index = dynamic.getDynamic().getColumnCount() - 1;
             nameToIndex.put(allowSpecialName ? entry.getName() : name, index);
         } else {
             metadata = new DynamicMetadataWrapper(dynamic.getDynamic().getColumnMetadata(index));

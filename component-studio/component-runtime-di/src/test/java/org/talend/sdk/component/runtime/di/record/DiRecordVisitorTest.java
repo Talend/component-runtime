@@ -493,6 +493,47 @@ class DiRecordVisitorTest extends VisitorsTest {
     }
 
     @Test
+    void testNewDynamicColumnDoesNotOverwriteRenamedColumn() {
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+        final Schema schema = newStringSchema(Arrays.asList("Foo"));
+        final Schema extraSchema = newStringSchema(Arrays.asList("Foo", "foo"));
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newStringRecord(schema, "a"));
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newStringRecord(extraSchema, "b"));
+
+        assertEquals(2, row2.dyn.getColumnCount());
+        assertEquals("b_Foo", row2.dyn.getColumnValue(0));
+        assertEquals("b_foo", row2.dyn.getColumnValue(1));
+    }
+
+    @Test
+    void testSpecialNameDynamicColumnsStableAfterMetadataRename() {
+        final Schema.Entry entry1 = factory.newEntryBuilder()
+                .withName("the_name")
+                .withRawName("the$name")
+                .withType(Type.STRING)
+                .build();
+        final Schema.Entry entry2 = factory.newEntryBuilder().withName("other").withType(Type.STRING).build();
+        final Schema schema = factory.newSchemaBuilder(Type.RECORD)
+                .withEntry(entry1)
+                .withEntry(entry2)
+                .withProp(SchemaProperty.ALLOW_SPECIAL_NAME, "true")
+                .build();
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+
+        final RowStruct3 row1 = (RowStruct3) visitor
+                .visit(factory.newRecordBuilder(schema).with(entry1, "a1").with(entry2, "a2").build());
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toUpperCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor
+                .visit(factory.newRecordBuilder(schema).with(entry1, "b1").with(entry2, "b2").build());
+
+        assertEquals(2, row2.dyn.getColumnCount());
+        assertEquals("b1", row2.dyn.getColumnValue(0));
+        assertEquals("b2", row2.dyn.getColumnValue(1));
+    }
+
+    @Test
     void testNestedRecordDynamicColumnsStableAfterMetadataRename() {
         final Schema childSchema = factory.newSchemaBuilder(Type.RECORD)
                 .withEntry(factory.newEntryBuilder().withName("Child").withType(Type.STRING).build())
