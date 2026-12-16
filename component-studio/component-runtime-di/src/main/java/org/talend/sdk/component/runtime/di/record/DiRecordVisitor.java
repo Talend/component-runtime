@@ -64,6 +64,7 @@ import org.talend.sdk.component.runtime.record.RecordBuilderFactoryImpl;
 import org.talend.sdk.component.runtime.record.SharedJsonProviders;
 
 import routines.system.Dynamic;
+import routines.system.DynamicMetadata;
 import routines.system.ParserUtils;
 
 import lombok.Data;
@@ -178,9 +179,7 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
         if (hasDynamic && initDynamicMetadata) {
             allowSpecialName = Boolean.parseBoolean(record.getSchema().getProp(ALLOW_SPECIAL_NAME));
 
-            if (allowSpecialName) {
-                nameToIndex = new HashMap<>();
-            }
+            nameToIndex = new HashMap<>();
 
             recordFieldsMap = new HashMap<>();
 
@@ -246,11 +245,11 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
                 .getAllEntries()
                 .filter(entry -> (!fields.containsKey(entry.getName())) || dynamicColumn.equals(entry.getName()))
                 .forEach(entry -> {
-                    dynamic.getDynamic().metadatas.add(generateMetadata(entry).getDynamicMetadata());
+                    final DynamicMetadata dynamicMetadata = generateMetadata(entry).getDynamicMetadata();
+                    dynamic.getDynamic().metadatas.add(dynamicMetadata);
                     dynamic.getDynamic().addColumnValue(null);
-                    if (allowSpecialName) {
-                        nameToIndex.put(entry.getName(), dynamic.getDynamic().getColumnCount() - 1);
-                    }
+                    nameToIndex.put(allowSpecialName ? entry.getName() : dynamicMetadata.getName(),
+                            dynamic.getDynamic().getColumnCount() - 1);
                 });
     }
 
@@ -368,7 +367,9 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
                     .findFirst()
                     .orElse(key));
 
-            index = dynamic.getDynamic().getIndex(name);
+            // Studio may rename the shared metadata (ex: lowercase), so resolve by the stable name first
+            final Integer idx = nameToIndex.get(name);
+            index = idx != null ? idx : dynamic.getDynamic().getIndex(name);
         }
 
         final DynamicMetadataWrapper metadata;
@@ -376,6 +377,7 @@ public class DiRecordVisitor implements RecordVisitor<Object> {
             metadata = generateMetadata(entry);
             dynamic.getDynamic().metadatas.add(metadata.getDynamicMetadata());
             index = dynamic.getDynamic().getIndex(name);
+            nameToIndex.put(allowSpecialName ? entry.getName() : name, index);
         } else {
             metadata = new DynamicMetadataWrapper(dynamic.getDynamic().getColumnMetadata(index));
         }
