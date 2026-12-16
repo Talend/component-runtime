@@ -7,7 +7,7 @@ mvn clean sample -pl sample-parent/sample-features/aftergroup-lastgroup/ -am
 ```
 Then deploy it into a studio:
 ```shell
-java -jar sample-parent/sample-features/aftergroup-lastgroup/target/lastGroup-<version>.car studio-deploy --location <path to a studio> -f
+java -jar sample-parent/sample-features/aftergroup-lastgroup/target/last-group-<version>.car studio-deploy --location <path to a studio> -f
 ```
 
 # What is `@AfterGroup` / `@LastGroup` parameter for ?

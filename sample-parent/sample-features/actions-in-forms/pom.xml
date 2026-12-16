@@ -22,7 +22,11 @@
     </parent>
 
     <groupId>org.talend.sdk.component.sample.feature</groupId>
-    <artifactId>actionsInForms</artifactId>
+    <artifactId>actions-in-forms</artifactId>
+
+    <properties>
+      <talend.build.name>${talend.build.name.base}.actionsInForms</talend.build.name>
+    </properties>
     <packaging>jar</packaging>
 
     <name>Component Runtime :: Sample Feature actions in forms</name>

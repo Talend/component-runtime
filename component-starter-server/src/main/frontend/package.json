@@ -15,14 +15,14 @@
     "ace-builds": "^1.35.2",
     "body-parser": "1.20.3",
     "classnames": "^2.5.1",
-    "i18next": "^23.11.5",
+    "i18next": "^26.3.4",
     "prop-types": "^15.8.1",
     "react": "^18.3.1",
     "react-ace": "^12.0.0",
     "react-dom": "^18.3.1",
     "react-i18next": "^13.5.0",
-    "react-router": "^7.18.3",
-    "react-router-dom": "^7.18.3"
+    "react-router": "^7.18.7",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@talend/scripts-config-react-webpack": "^16.8.1",
@@ -42,12 +42,14 @@
     "brace-expansion": "^2.1.7",
     "browserslist": "^4.28.9",
     "compression": "^1.8.2",
+    "cross-spawn": "^7.1.2",
     "fast-uri": "^3.1.9",
     "flatted": "^3.4.2",
     "follow-redirects": "^1.16.1",
     "form-data": "^4.0.6",
     "handlebars": "^4.7.10",
-    "http-proxy-middleware": "^3.0.6",
+    "http-proxy-middleware": "^3.0.11",
+    "i18next": "^26.3.4",
     "immutable": "^4.3.9",
     "js-cookie": "^3.0.7",
     "js-yaml": "^4.3.2",
@@ -55,7 +57,10 @@
     "launch-editor": "^2.14.2",
     "lodash": "^4.18.1",
     "lodash-es": "^4.18.1",
-    "minimatch": "^9.0.9",
+    "minimatch": {
+      ".": "^11.0.8",
+      "brace-expansion": "^5.0.13"
+    },
     "minimatch@3": "^3.1.5",
     "minimatch@5": "^5.1.8",
     "path-to-regexp": "^0.1.13",
@@ -69,13 +74,15 @@
     "shell-quote": "^1.11.0",
     "source-map-js": "^1.2.2",
     "sockjs": "^0.3.24",
+    "terser@5": "^5.51.4",
     "tmp": "^0.2.6",
     "underscore": "^1.13.8",
     "uuid": "^14.0.0",
     "yaml": "^2.8.3",
     "webpack": "^5.105.4",
     "webpack-bundle-analyzer": "^5.3.0",
+    "webpack-dev-middleware": "^7.4.6",
     "websocket-driver": "^0.7.5",
-    "ws": "^8.20.1"
+    "ws": "^8.23.1"
   }
 }
