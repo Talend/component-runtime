@@ -305,7 +305,7 @@
     <johnzon.version>1.3.1</johnzon.version>
     <slf4j.version>1.7.34</slf4j.version>
     <log4j2.version>2.25.5</log4j2.version>
-    <rhino.version>1.9.0</rhino.version>
+    <rhino.version>1.9.3</rhino.version>
     <tomitribe-crest.version>0.32</tomitribe-crest.version>
     <httpclient.version>4.5.14</httpclient.version>
     <guava.version>33.8.0-jre</guava.version>
