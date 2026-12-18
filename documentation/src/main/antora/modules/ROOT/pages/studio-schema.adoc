@@ -133,6 +133,40 @@ public void process(final Record input) {
 
 NOTE: This usage of properties is cumbersome but may fix some potential issues for now. We plan to widen managed types in Record and Schema in a few iterations (No ETA defined yet).
 
+== Notes when using a mixed static and Dynamic schema
+
+When a schema contains both static columns and a Dynamic column, the schema configuration class (such as `SchemaInfo` above) *must* expose the `talendType` field, in addition to `label` and/or `originalDbColumnName`.
+
+The Studio template only generates the `schema[i].*` rows of the schema configuration when `talendType` is available. Without it, the static columns are dropped from the configuration sent to the connector as soon as a Dynamic column is present.
+
+Consequences when `talendType` is missing:
+
+* renamed or sanitized static columns are not mapped back to their original database column names,
+* the values of the static columns end up in the Dynamic column instead of their own columns.
+
+On the connector side, when the schema has a Dynamic column, build the name translator (mapping between Studio column names and database column names) from the static rows only, and read all the columns returned by the backend: the columns that are not static are then handled by the Dynamic column.
+
+[source,java]
+----
+@Data
+@GridLayout({ @GridLayout.Row({ "label", "originalDbColumnName", "talendType" }) })
+@Documentation("Schema definition.")
+public class SchemaInfo implements Serializable {
+
+    @Option
+    @Documentation("Column name.")
+    private String label;
+
+    @Option
+    @Documentation("Original database column name.")
+    private String originalDbColumnName;
+
+    @Option
+    @Documentation("Talend type such as id_String or id_Dynamic. Required with a Dynamic column.")
+    private String talendType;
+}
+----
+
 == Discovering schema (Guess schema)
 
 There are two annotations allowing to discover a component's schema:
