@@ -70,7 +70,7 @@ With a web browser, open the url `http://localhost:8080` if it is not automatica
 The `configuration-form` module provide a TCK plugin a single input connector. At build time, a `.car`
 (_Component ARchive_) file is generated and can be deployed in Talend studio with:
 ```bash
-java -jar sample-parent/sample-features/configuration-form/target/configurationFormSample-1.81.0-SNAPSHOT.car \
+java -jar sample-parent/sample-features/configuration-form/target/configuration-form-sample-1.81.0-SNAPSHOT.car \
            studio-deploy --location <path to your studio> -f
 ```
 A new connector will be available in the palette: `tSampleFormInput`.
