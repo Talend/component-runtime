@@ -15,7 +15,7 @@
     <meta name="description" content="Lear how to contribute to component-runtime documentation">
     <meta name="keywords" content="documentation, asciidoc, asciidoctor, contributor">
     <meta name="generator" content="Antora 3.0.3">
-<meta name="date" content="2026-12-25T00:58:45.460Z" scheme="YYYY-MM-DDTHH:mm:ss.sssZ">
+<meta name="date" content="2026-12-25T09:59:17.502Z" scheme="YYYY-MM-DDTHH:mm:ss.sssZ">
 <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css" integrity="sha256-NuCn4IvuZXdBaFKJOAcsU2Q3ZpwbdFisd5dux4jkQ5w=" crossorigin="anonymous" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/styles/idea.min.css" integrity="sha256-rD61BPsgKHzJPyg7vpXaYOw6tMYuY2fz1p9033NYeM8=" crossorigin="anonymous" />
@@ -537,6 +537,37 @@
 <p>Fork the <a href="https://github.com/talend/component-runtime">Runtime</a> repository of the <strong>Talend Component Kit</strong> project and edit .adoc files located under <code>documentation\src\main\antora\modules\ROOT\pages</code>. Make sure to follow the guidelines outlined in the current document, especially for large modifications or new content, to make sure it can properly be rendered. When done, create a pull request that will be assessed by the team in charge of the project.</p>
 </li>
 </ul>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_building_the_documentation_locally"><a class="anchor" href="#_building_the_documentation_locally"></a>Building the documentation locally</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The documentation is built by the <code>documentation</code> Maven module. Both modes below render the current state of the branch you have checked out, including uncommitted changes and the pages generated from the source code.</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Full site, with the released versions of the version dropdown (the released versions are fetched from GitHub, so the network is required):</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">mvn clean install -pl documentation</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>Fast build of the current version only, without the released versions:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">mvn clean install -pl documentation -Pdoc-dev</code></pre>
+</div>
+</div>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>If the other modules of the repository are not installed in your local Maven repository yet, add <code>-am</code> to the command. The site is generated in <code>documentation/target/documentation-&lt;version&gt;</code>.</p>
 </div>
 </div>
 </div>
