@@ -31,6 +31,7 @@ import java.io.ObjectOutputStream;
 import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.sql.Timestamp;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
@@ -435,6 +436,149 @@ class DiRecordVisitorTest extends VisitorsTest {
         assertNotNull(rowStruct2);
         assertEquals("the_name", rowStruct2.dyn.getColumnMetadata(0).getName());
         assertEquals("the$name", rowStruct2.dyn.getColumnMetadata(0).getDbName());
+    }
+
+    @Test
+    void testDynamicColumnsStableAfterMetadataRename() {
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+        final Schema schema = newStringSchema(Arrays.asList("Id", "FirstName", "LAST_NAME"));
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newStringRecord(schema, "a"));
+        assertEquals(3, row1.dyn.getColumnCount());
+        // simulate Studio components (ex: tPostgresqlOutput) lowercasing the shared metadata
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newStringRecord(schema, "b"));
+        assertEquals(3, row2.dyn.getColumnCount());
+        assertEquals("b_Id", row2.dyn.getColumnValue(0));
+        assertEquals("b_FirstName", row2.dyn.getColumnValue(1));
+        assertEquals("b_LAST_NAME", row2.dyn.getColumnValue(2));
+    }
+
+    @Test
+    void testWideDynamicColumnsStableAfterMetadataRename() {
+        final List<String> names = new ArrayList<>();
+        for (int i = 0; i < 400; i++) {
+            names.add("Col" + i);
+        }
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+        final Schema schema = newStringSchema(names);
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newStringRecord(schema, "a"));
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newStringRecord(schema, "b"));
+
+        assertEquals(400, row2.dyn.getColumnCount());
+        assertEquals("b_Col0", row2.dyn.getColumnValue(0));
+        assertEquals("b_Col399", row2.dyn.getColumnValue(399));
+    }
+
+    @Test
+    void testNewDynamicColumnAddedOnceAfterMetadataRename() {
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+        final Schema schema = newStringSchema(Arrays.asList("Id", "Name"));
+        final Schema extraSchema = newStringSchema(Arrays.asList("Id", "Name", "Extra"));
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newStringRecord(schema, "a"));
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newStringRecord(extraSchema, "b"));
+        assertEquals(3, row2.dyn.getColumnCount());
+        row2.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+        final RowStruct3 row3 = (RowStruct3) visitor.visit(newStringRecord(extraSchema, "c"));
+
+        assertEquals(3, row3.dyn.getColumnCount());
+        assertEquals("c_Id", row3.dyn.getColumnValue(0));
+        assertEquals("c_Name", row3.dyn.getColumnValue(1));
+        assertEquals("c_Extra", row3.dyn.getColumnValue(2));
+    }
+
+    @Test
+    void testNewDynamicColumnDoesNotOverwriteRenamedColumn() {
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+        final Schema schema = newStringSchema(Arrays.asList("Foo"));
+        final Schema extraSchema = newStringSchema(Arrays.asList("Foo", "foo"));
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newStringRecord(schema, "a"));
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newStringRecord(extraSchema, "b"));
+
+        assertEquals(2, row2.dyn.getColumnCount());
+        assertEquals("b_Foo", row2.dyn.getColumnValue(0));
+        assertEquals("b_foo", row2.dyn.getColumnValue(1));
+    }
+
+    @Test
+    void testSpecialNameDynamicColumnsStableAfterMetadataRename() {
+        final Schema.Entry entry1 = factory.newEntryBuilder()
+                .withName("the_name")
+                .withRawName("the$name")
+                .withType(Type.STRING)
+                .build();
+        final Schema.Entry entry2 = factory.newEntryBuilder().withName("other").withType(Type.STRING).build();
+        final Schema schema = factory.newSchemaBuilder(Type.RECORD)
+                .withEntry(entry1)
+                .withEntry(entry2)
+                .withProp(SchemaProperty.ALLOW_SPECIAL_NAME, "true")
+                .build();
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+
+        final RowStruct3 row1 = (RowStruct3) visitor
+                .visit(factory.newRecordBuilder(schema).with(entry1, "a1").with(entry2, "a2").build());
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toUpperCase()));
+        final RowStruct3 row2 = (RowStruct3) visitor
+                .visit(factory.newRecordBuilder(schema).with(entry1, "b1").with(entry2, "b2").build());
+
+        assertEquals(2, row2.dyn.getColumnCount());
+        assertEquals("b1", row2.dyn.getColumnValue(0));
+        assertEquals("b2", row2.dyn.getColumnValue(1));
+    }
+
+    @Test
+    void testNestedRecordDynamicColumnsStableAfterMetadataRename() {
+        final Schema childSchema = factory.newSchemaBuilder(Type.RECORD)
+                .withEntry(factory.newEntryBuilder().withName("Child").withType(Type.STRING).build())
+                .build();
+        final Schema.Entry parentEntry = factory.newEntryBuilder()
+                .withName("Parent")
+                .withType(Type.RECORD)
+                .withElementSchema(childSchema)
+                .build();
+        final Schema schema = factory.newSchemaBuilder(Type.RECORD)
+                .withEntry(factory.newEntryBuilder().withName("Id").withType(Type.STRING).build())
+                .withEntry(parentEntry)
+                .build();
+        final DiRecordVisitor visitor = new DiRecordVisitor(RowStruct3.class, Collections.emptyMap());
+
+        final RowStruct3 row1 = (RowStruct3) visitor.visit(newNestedRecord(schema, parentEntry, childSchema, "a"));
+        final int columnCount = row1.dyn.getColumnCount();
+        assertEquals("a_Id", row1.dyn.getColumnValue(0));
+        row1.dyn.metadatas.forEach(m -> m.setName(m.getName().toLowerCase()));
+
+        final RowStruct3 row2 = (RowStruct3) visitor.visit(newNestedRecord(schema, parentEntry, childSchema, "b"));
+        assertEquals(columnCount, row2.dyn.getColumnCount());
+        assertEquals("b_Id", row2.dyn.getColumnValue(0));
+        assertEquals("b_Child", ((Record) row2.dyn.getColumnValue(1)).getString("Child"));
+    }
+
+    private Record newNestedRecord(final Schema schema, final Schema.Entry parentEntry, final Schema childSchema,
+            final String prefix) {
+        final Record child = factory.newRecordBuilder(childSchema).withString("Child", prefix + "_Child").build();
+        return factory.newRecordBuilder(schema)
+                .withString("Id", prefix + "_Id")
+                .withRecord(parentEntry, child)
+                .build();
+    }
+
+    private Schema newStringSchema(final List<String> names) {
+        final Schema.Builder builder = factory.newSchemaBuilder(Type.RECORD);
+        names.forEach(n -> builder.withEntry(factory.newEntryBuilder().withName(n).withType(Type.STRING).build()));
+        return builder.build();
+    }
+
+    private Record newStringRecord(final Schema schema, final String prefix) {
+        final Record.Builder builder = factory.newRecordBuilder(schema);
+        schema.getAllEntries().forEach(e -> builder.withString(e, prefix + "_" + e.getName()));
+        return builder.build();
     }
 
     @Test
