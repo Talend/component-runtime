@@ -54,7 +54,7 @@ final int exit = new ProcessBuilder().inheritIO()
         .directory(fakeProject)
         .command(
         new File(System.getProperty('maven.home'), "bin/" + mvnCommand).getAbsolutePath(),
-        "-N", "-Dtype=bin", "wrapper:wrapper")
+        "-N", "-Dtype=bin", "org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper")
         .start().waitFor()
 if (exit != 0) {
     throw new IllegalStateException("bad exit status generating maven wrapper: " + exit)
