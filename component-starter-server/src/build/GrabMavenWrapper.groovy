@@ -50,11 +50,16 @@ if (System.properties['os.name'].toLowerCase(Locale.ENGLISH).contains('windows')
     mvnCommand += ".cmd"
 }
 
+def wrapperPluginVersion = project.properties['maven-wrapper-plugin.version']
+if (!wrapperPluginVersion) {
+    throw new IllegalStateException("missing maven property: maven-wrapper-plugin.version")
+}
+
 final int exit = new ProcessBuilder().inheritIO()
         .directory(fakeProject)
         .command(
         new File(System.getProperty('maven.home'), "bin/" + mvnCommand).getAbsolutePath(),
-        "-N", "-Dtype=bin", "org.apache.maven.plugins:maven-wrapper-plugin:3.3.4:wrapper")
+        "-N", "-Dtype=bin", "org.apache.maven.plugins:maven-wrapper-plugin:" + wrapperPluginVersion + ":wrapper")
         .start().waitFor()
 if (exit != 0) {
     throw new IllegalStateException("bad exit status generating maven wrapper: " + exit)
