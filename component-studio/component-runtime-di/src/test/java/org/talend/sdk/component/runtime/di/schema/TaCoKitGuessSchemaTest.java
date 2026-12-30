@@ -41,10 +41,9 @@ import java.util.stream.Stream;
 import javax.json.bind.Jsonb;
 import javax.json.bind.JsonbBuilder;
 
-import org.apache.beam.sdk.options.Description;
-import org.jspecify.annotations.NonNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -94,7 +93,7 @@ class TaCoKitGuessSchemaTest {
         }
     }
 
-    @Description("What are we testing here? " +
+    @DisplayName("What are we testing here? " +
             "During guess schema, if we don't define action. " +
             "The migration handler can be invoked. " +
             "It should receive the correct version of component " +
@@ -394,7 +393,6 @@ class TaCoKitGuessSchemaTest {
         }
     }
 
-    @NonNull
     private static PrintStream newPrintStream(final ByteArrayOutputStream byteArrayOutputStream) {
         return new PrintStream(byteArrayOutputStream, false, StandardCharsets.UTF_8);
     }
