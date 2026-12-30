@@ -42,7 +42,6 @@ property in their parent POM — it does not need to be built locally for connec
 | container                          | Parent module for classloader management and Maven repository utilities. |
 | documentation                      | Framework documentation generated as an Antora website. |
 | sample-parent                      | Parent aggregating sample components demonstrating the Component Kit API. |
-| singer-parent                      | Parent module for Singer-based component implementations and adapters. |
 | talend-component-maven-plugin      | Maven plugin wrapping Talend Component Kit tools as reusable Mojos. |
 
 ---
